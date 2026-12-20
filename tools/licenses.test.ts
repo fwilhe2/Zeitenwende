@@ -29,6 +29,11 @@ test("every served data and license file is named in DATA-LICENSES.md", () => {
   assert.deepEqual(missing, []);
 });
 
+test("every picture in docs/media is named in DATA-LICENSES.md", () => {
+  const missing = files(join(root, "docs", "media")).map((p) => relative(join(root, "docs"), p)).filter((p) => !doc.includes(p));
+  assert.deepEqual(missing, []);
+});
+
 test("every pinned source has a checksum", () => {
   const sources = JSON.parse(readFileSync(join(root, "tools", "sources.json"), "utf8")) as { id: string; sha256: string | null }[];
   for (const s of sources) assert.match(s.sha256 ?? "", /^[0-9a-f]{64}$/, s.id);

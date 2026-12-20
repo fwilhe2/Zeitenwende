@@ -10,6 +10,36 @@ those differences visible and explains each one.
 
 It runs locally in the browser. It is not hosted anywhere.
 
+![Sunrise on 21 June: Vigo, Madrid, Warsaw and Białystok all read the same clock time, but the sun reaches Poland more than two hours earlier](docs/media/sunrise-spain-poland.gif)
+
+*Sunrise on the June solstice in Day & night mode. All four places show the same clock time, but the sun rises at 04:00 in Białystok and at 06:58 in Vigo.*
+
+| A day | A year at 05:00 UTC |
+| --- | --- |
+| ![The day and night halves of the Earth turning through 21 June](docs/media/day.gif) | ![Europe at 05:00 UTC every two weeks through 2026: the sunrise line swings with the seasons, snow comes and goes](docs/media/year.gif) |
+
+![Spain and Poland compared: the clock runs 2 h 37 min ahead of the sun in Vigo, 29 minutes in Białystok](docs/media/spain-poland.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Germany, March equinox**: one zone, yet solar noon is 12:07 in Görlitz and 12:43 in Aachen.
+
+![Germany with Aachen, Hamburg, Berlin, Görlitz and Amsterdam compared](docs/media/germany.png)
+
+**China, one zone across 60° of longitude**, with the UTC offsets overlay.
+
+![China in the UTC offsets overlay, Kashgar, Lhasa and Shanghai compared](docs/media/china-utc-offsets.png)
+
+**The default view**: clock minus sun. Red means the clock runs ahead of the sun.
+
+![The globe over Europe with the clock-minus-sun overlay](docs/media/overview.png)
+
+</details>
+
+Pictures: time zones from timezone-boundary-builder, © OpenStreetMap contributors, ODbL; imagery NASA; places Natural Earth.
+See [DATA-LICENSES.md](DATA-LICENSES.md#screenshots-and-animations-in-docsmedia).
+
 ## What it shows
 
 - **The globe**: NASA's Blue Marble for the season (monthly images, blended), city lights at night, the
@@ -60,6 +90,7 @@ npm run test:e2e  # starts Vite, drives the app in Chromium (software WebGL): dr
 npm run typecheck
 npm run build     # static files in dist/, for any local file server
 npm run shots     # with `npm run dev` running: clicks through the app and saves screenshots to shots/
+npm run media     # renders the README's pictures into docs/media/ (needs npm run data and ffmpeg)
 ```
 
 ## How it works
@@ -77,7 +108,7 @@ npm run shots     # with `npm run dev` running: clicks through the app and saves
 - `src/globe.ts`: three.js. One fragment shader looks up the zone id per pixel, then the zone's current offset
   in a small table, and computes `offset − longitude/15 − equation of time`. Day/night, twilight lines and the
   grid are drawn in the same shader. Renders only when something changes.
-- Dependencies: `three` at runtime. Development: TypeScript, Vite, Node types, `playwright-core` (screenshots only).
+- Dependencies: `three` at runtime. Development: TypeScript, Vite, Node types, `playwright-core` (tests and screenshots), and ffmpeg (a system tool, only for `npm run media`).
 
 ## Licenses
 

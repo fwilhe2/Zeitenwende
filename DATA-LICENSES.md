@@ -54,6 +54,19 @@ The clocks in use can be shown instead (Layers → Crimea) for comparing them wi
 - Black Marble 2016 is downloaded from NASA directly (`assets.science.nasa.gov`, linked from
   <https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/>).
 
+## Screenshots and animations in `docs/media/`
+
+Rendered by `npm run media` from the app and the data above, for the README:
+`media/overview.png`, `media/spain-poland.png`, `media/germany.png`, `media/china-utc-offsets.png`,
+`media/sunrise-spain-poland.gif`, `media/day.gif`, `media/year.gif`.
+
+- They are *produced works* of the time zone database (ODbL 4.3): each picture shows the app's attribution line
+  ("Time zones: timezone-boundary-builder, © OpenStreetMap contributors, ODbL"), and this notice repeats it:
+  **Contains information from timezone-boundary-builder, © OpenStreetMap contributors, available under the
+  [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).** A produced work does not itself fall under the ODbL.
+- Earth imagery in them: NASA Blue Marble and Black Marble (public domain, credit: NASA). Place names: Natural Earth (public domain).
+- The pictures themselves: MIT, like the code.
+
 ## Adding data
 
 Add the source to `tools/sources.json` (run `npm run data -- --pin` once to record its checksum), process it in
