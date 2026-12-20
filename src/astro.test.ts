@@ -70,3 +70,19 @@ test("moon phase: full moon of 2026-12-24 and new moon of 2026-12-09", () => {
   assert.ok(full > 0.98, `full ${full}`);
   assert.ok(fresh < 0.02, `new ${fresh}`);
 });
+
+test("terminator longitudes: the sun is on the horizon there, and they move west 15° an hour", async () => {
+  const { terminatorLongitudes, sunAltitude, SUN_HORIZON, sun } = await import("./astro.ts");
+  const t = Date.UTC(2026, 11, 21, 15, 30);
+  const s = sun(t);
+  const lines = terminatorLongitudes(47, s.declination, s.subsolarLon)!;
+  near(sunAltitude(47, lines.set, t), SUN_HORIZON, 1e-6, "on the sunset line");
+  near(sunAltitude(47, lines.rise, t), SUN_HORIZON, 1e-6, "on the sunrise line");
+  // At 15:30 UTC in December the sun sets over Switzerland and southern Germany (~8–12°E at 47°N).
+  assert.ok(lines.set > 7 && lines.set < 13, `sunset line at ${lines.set}`);
+  // After the sunset line passes, places east of it are in the dark: an hour later it is ~15° further west.
+  const later = sun(t + HOUR);
+  const next = terminatorLongitudes(47, later.declination, later.subsolarLon)!;
+  near(lines.set - next.set, 15, 0.1, "moves 15° west per hour");
+  assert.equal(terminatorLongitudes(80, s.declination, s.subsolarLon), null, "polar night at 80°N in December");
+});

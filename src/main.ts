@@ -1,4 +1,4 @@
-import { DAY, HOUR, MINUTE, moon, moonAltitude, moonDay, sun, sunAltitude, sunDay, type SunDay, type MoonDay } from "./astro.ts";
+import { DAY, HOUR, MINUTE, moon, moonAltitude, moonDay, sun, sunAltitude, sunDay, terminatorLongitudes, type SunDay, type MoonDay } from "./astro.ts";
 import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./chart.ts";
 import { latLonToVector } from "./geo.ts";
 import { Globe, Overlay } from "./globe.ts";
@@ -30,6 +30,7 @@ const state = {
   borders: true,
   grid: true,
   twilight: true,
+  ahead: true,
   labels: true,
   whatIf: realWorld() as WhatIf,
   whatIfVersion: 0,
@@ -145,6 +146,7 @@ function setTime(ms: number, fromSlider = false): void {
   void updateDayTextures();
   if (!fromSlider) syncTimeInputs();
   renderClock();
+  labelsDirty = true;
   scheduleUi();
   scheduleHash();
 }
@@ -401,7 +403,7 @@ const labelPlace = new WeakMap<HTMLDivElement, Spot | Place>();
 function updateLabels(): void {
   labelsDirty = false;
   const layer = $("labels");
-  const out: { text: string; time: string; x: number; y: number; cls: string; target: Spot | Place }[] = [];
+  const out: { text: string; time: string; x: number; y: number; cls: string; target: Spot | Place | null }[] = [];
   const boxes: [number, number, number, number][] = [];
   const fits = (x: number, y: number, w: number) => {
     const b: [number, number, number, number] = [x - w / 2, y - 18, x + w / 2, y];
@@ -409,7 +411,7 @@ function updateLabels(): void {
     boxes.push(b);
     return true;
   };
-  const add = (name: string, lat: number, lon: number, cls: string, target: Spot | Place, time: string, force: boolean) => {
+  const add = (name: string, lat: number, lon: number, cls: string, target: Spot | Place | null, time: string, force: boolean) => {
     const p = globe.project(lat, lon);
     if (!p) return;
     const w = (name.length + time.length) * 6.8 + 14;
@@ -417,6 +419,18 @@ function updateLabels(): void {
     out.push({ text: name, time, x: p.x, y: p.y, cls, target });
   };
   const t = state.time;
+  // Name the sunrise/sunset lines (now and, if shown, 1–3 h ahead) where they cross the latitude in view.
+  if (state.twilight) {
+    const lat = globe.controls.state.lat;
+    for (let k = 0; k <= (state.ahead ? 3 : 0); k++) {
+      const sk = sun(t + k * HOUR);
+      const lines = terminatorLongitudes(lat, sk.declination, sk.subsolarLon);
+      if (!lines) continue;
+      const when = k === 0 ? "now" : `+${k} h`;
+      add(`sunrise ${when}`, lat, lines.rise, `terminator${k ? " ahead" : ""}`, null, "", true);
+      add(`sunset ${when}`, lat, lines.set, `terminator${k ? " ahead" : ""}`, null, "", true);
+    }
+  }
   for (const p of state.pins) add(p.name, p.lat, p.lon, "pinned big", p, hhmm(t, offsetOf(p.tz, t)), true);
   const s = state.selected;
   if (s && !state.pins.includes(s)) add(s.name, s.lat, s.lon, "pinned big", s, hhmm(t, offsetOf(s.tz, t)), true);
@@ -444,7 +458,8 @@ function updateLabels(): void {
     d.style.left = `${l.x}px`;
     d.style.top = `${l.y}px`;
     d.innerHTML = `${escapeHtml(l.text)}${l.time ? `<span class="t">${l.time}</span>` : ""}`;
-    labelPlace.set(d, l.target);
+    if (l.target) labelPlace.set(d, l.target);
+    else labelPlace.delete(d);
   });
 }
 
@@ -454,7 +469,8 @@ function labelAt(x: number, y: number): Spot | Place | null {
     const d = labelPool[i]!;
     if (d.style.display === "none") continue;
     const r = d.getBoundingClientRect();
-    if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return labelPlace.get(d) ?? null;
+    const target = labelPlace.get(d);
+    if (target && x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return target;
   }
   return null;
 }
@@ -575,7 +591,7 @@ function renderLegend(): void {
 }
 
 function applyOptions(): void {
-  globe.setOptions({ overlay: state.overlay, overlayAlpha: state.alpha, useEot: state.eot, grid: state.grid, twilight: state.twilight, borders: state.borders });
+  globe.setOptions({ overlay: state.overlay, overlayAlpha: state.alpha, useEot: state.eot, grid: state.grid, twilight: state.twilight, borders: state.borders, ahead: state.ahead });
   renderLegend();
   labelsDirty = true;
 }
@@ -595,6 +611,7 @@ function bindControls(): void {
   check("grid", () => state.grid, (v) => (state.grid = v));
   check("twilight", () => state.twilight, (v) => (state.twilight = v));
   check("labels-on", () => state.labels, (v) => (state.labels = v));
+  check("ahead", () => state.ahead, (v) => (state.ahead = v));
   const nodst = $<HTMLInputElement>("nodst");
   nodst.checked = state.whatIf.noDst;
   nodst.onchange = () => { state.whatIf.noDst = nodst.checked; whatIfChanged(); };

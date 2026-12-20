@@ -14,6 +14,7 @@ It runs locally in the browser. It is not hosted anywhere.
 
 - **The globe**: NASA's Blue Marble for the season (monthly images, blended), city lights at night, the
   terminator, and lines for sunrise/sunset and civil, nautical and astronomical twilight, all for the chosen instant.
+  Dashed lines show where the sunrise/sunset line will be 1, 2 and 3 hours later, labelled where they cross the latitude in view.
 - **Clock minus sun** (default overlay): for every point on land, how far the local clock runs ahead of
   (red) or behind (blue) the actual sun, with contours every 30 minutes. Zones come from OpenStreetMap
   via timezone-boundary-builder. Offsets, including daylight saving time on the chosen date, come from your

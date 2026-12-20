@@ -49,6 +49,8 @@ uniform float overlayAlpha;
 uniform float useEot;
 uniform float showGrid;
 uniform float showTwilight;
+uniform vec3 sunAhead[3];     // the sun's direction 1, 2 and 3 hours later
+uniform float showAhead;
 
 const float PI = 3.14159265358979;
 
@@ -157,6 +159,16 @@ void main() {
     col = mix(col, lin(vec3(0.35, 0.35, 0.8)), lineAt(s - sin(-18.0 * PI / 180.0), 1.0) * 0.35); // astronomical
   }
 
+  if (showAhead > 0.5) {
+    // Where the sunrise/sunset line will be in 1, 2, 3 hours: dashed, fading with time.
+    float h0 = sin(-0.833 * PI / 180.0);
+    float dash = step(0.45, fract((lat + lon) * 0.9));
+    for (int k = 0; k < 3; k++) {
+      float line = lineAt(dot(n, sunAhead[k]) - h0, 1.3) * dash * (0.75 - 0.18 * float(k));
+      col = mix(col, lin(vec3(1.0, 0.72, 0.35)), line);
+    }
+  }
+
   fragColor = vec4(toSrgb(col), 1.0);
 }`;
 
@@ -182,6 +194,8 @@ export interface GlobeOptions {
   grid: boolean;
   twilight: boolean;
   borders: boolean;
+  /** Dashed sunrise/sunset lines 1, 2 and 3 hours ahead. */
+  ahead: boolean;
 }
 
 export class Globe {
@@ -250,6 +264,8 @@ export class Globe {
         useEot: { value: 1 },
         showGrid: { value: 1 },
         showTwilight: { value: 1 },
+        sunAhead: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+        showAhead: { value: 1 },
       },
     });
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), this.material);
@@ -425,6 +441,7 @@ export class Globe {
     u["useEot"]!.value = o.useEot ? 1 : 0;
     u["showGrid"]!.value = o.grid ? 1 : 0;
     u["showTwilight"]!.value = o.twilight ? 1 : 0;
+    u["showAhead"]!.value = o.ahead ? 1 : 0;
     if (this.borders) this.borders.visible = o.borders;
     this.dirty = true;
   }
@@ -438,6 +455,8 @@ export class Globe {
     u["moonIllum"]!.value = moon.illumination;
     u["eotHours"]!.value = sub.eotMinutes / 60;
     u["subsolarLon"]!.value = sub.lon;
+    // Over a few hours the declination barely changes: the sun just moves west 15° an hour.
+    (u["sunAhead"]!.value as THREE.Vector3[]).forEach((v, k) => v.copy(latLonToVector(sub.lat, sub.lon - 15 * (k + 1))));
     this.sunSprite.position.copy(sunDir).multiplyScalar(120);
     this.sunLight.position.copy(sunDir).multiplyScalar(10);
     this.moonMesh.position.copy(moonDir).multiplyScalar(4.2);

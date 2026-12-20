@@ -237,3 +237,16 @@ export function moonDay(lat: number, lon: number, dayStart: number): MoonDay {
 export function subpointVector(lat: number, lon: number): [number, number, number] {
   return [cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon)];
 }
+
+/**
+ * Longitudes where the sun stands at altitude `h0` along latitude `lat`, for a sun with the given
+ * declination and subsolar longitude: `rise` is the sunrise line (west of the subsolar point, its
+ * morning side), `set` the sunset line. Null where that latitude has polar day or night.
+ * The lines move west by 15° per hour, like the subsolar point.
+ */
+export function terminatorLongitudes(lat: number, declination: number, subsolarLon: number, h0 = SUN_HORIZON): { rise: number; set: number } | null {
+  const cosH = (sin(h0) - sin(lat) * sin(declination)) / (cos(lat) * cos(declination));
+  if (Math.abs(cosH) > 1) return null;
+  const H = Math.acos(cosH) / RAD;
+  return { rise: wrap180(subsolarLon - H), set: wrap180(subsolarLon + H) };
+}
