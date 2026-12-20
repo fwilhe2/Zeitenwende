@@ -187,11 +187,11 @@ function renderClock(): void {
   const utc = hhmm(state.time, 0);
   const d = new Date(state.time);
   const date = d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
-  let html = `<b>${date}</b> · UTC ${utc}`;
+  let html = `<span class="when"><b>${date}</b> · UTC ${utc}</span>`;
   const s = state.selected;
   if (s) {
     const off = offsetOf(s.tz, state.time);
-    html += ` · <span>${escapeHtml(s.name)}</span> <b>${hhmm(state.time, off)}</b>`;
+    html += `· <span>${escapeHtml(s.name)}</span> <b>${hhmm(state.time, off)}</b>`;
   }
   $("clock").innerHTML = html;
 }

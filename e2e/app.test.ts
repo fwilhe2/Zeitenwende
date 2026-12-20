@@ -191,6 +191,22 @@ test("Day & night hides overlay and lines, and switching it off restores them", 
   for (const id of ["#grid", "#twilight", "#ahead", "#borders"]) assert.equal(await checked(id), true, id);
 });
 
+test("the time bar's sliders stay put while the clock text changes", async () => {
+  const boxes = async () => page.evaluate(() => ["day", "time", "local-time"].map((id) => {
+    const r = document.getElementById(id)!.getBoundingClientRect();
+    return [r.left, r.width].map((v) => Math.round(v * 10) / 10);
+  }));
+  const at = (iso: string) => page.evaluate((t) => (window as unknown as { app: { setTime(t: number): void } }).app.setTime(t), Date.parse(iso));
+  await at("2026-07-18T00:59Z"); // narrow: "Sat, 18 Jul 2026 · UTC 00:59"
+  const a = await boxes();
+  await at("2026-09-30T23:48Z"); // wide: "Wed, 30 Sept 2026 · UTC 23:48"
+  const b = await boxes();
+  await at("2026-05-01T11:11Z");
+  const c = await boxes();
+  assert.deepEqual(b, a);
+  assert.deepEqual(c, a);
+});
+
 test("missing imagery is explained on screen, not only in the console", async () => {
   const other = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   // What Vite serves for a file that is not there: its HTML page, status 200.

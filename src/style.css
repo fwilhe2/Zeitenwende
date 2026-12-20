@@ -105,9 +105,14 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 #timebar #time { flex: 1; min-width: 120px; }
 .local-time { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
 .local-time input { background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; }
-#clock { font-variant-numeric: tabular-nums; min-width: 230px; }
+/* Nothing in the bar may change width while time runs, or the sliders jitter (Firefox sizes date/time fields to their text). */
+#timebar input[type="date"], #timebar input[type="time"] { flex: none; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+#timebar input[type="date"] { width: 9.6em; }
+#timebar input[type="time"] { width: 8em; }
+#clock { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#clock .when { display: inline-block; min-width: 15em; } /* widest: "Mon, 14 Sept 2026 · UTC 00:00", 14.4em */
 #clock b { font-weight: 650; }
-#clock span { color: var(--muted); }
+#clock > span:not(.when) { color: var(--muted); }
 .quick { display: flex; gap: 4px; flex-wrap: wrap; }
 .quick button { font-size: 12px; padding: 2px 7px; }
 
