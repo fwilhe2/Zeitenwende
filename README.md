@@ -87,6 +87,7 @@ Earth imagery until that has run (the NASA images are downloaded, not committed)
 ```sh
 npm test          # astronomy against published tables, zone lookups, offsets, camera math, license coverage
 npm run test:e2e  # starts Vite, drives the app in Chromium (software WebGL): dragging, zooming, clicking
+npm run test:e2e:firefox  # the same in Firefox
 npm run typecheck
 npm run build     # static files in dist/, for any local file server
 npm run shots     # with `npm run dev` running: clicks through the app and saves screenshots to shots/

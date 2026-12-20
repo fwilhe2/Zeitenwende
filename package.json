@@ -12,7 +12,8 @@
     "test": "node --test 'tools/**/*.test.ts' 'src/**/*.test.ts'",
     "shots": "node tools/shots.ts shots",
     "media": "node tools/media.ts",
-    "test:e2e": "node --test 'e2e/*.test.ts'"
+    "test:e2e": "node --test 'e2e/*.test.ts'",
+    "test:e2e:firefox": "BROWSER=firefox node --test 'e2e/*.test.ts'"
   },
   "dependencies": {
     "three": "0.187.0"

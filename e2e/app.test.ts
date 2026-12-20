@@ -1,11 +1,12 @@
-// End-to-end tests: start Vite, drive the app in Chromium with software WebGL.
-//   npm run test:e2e        (CHROME=/path/to/chrome to choose the browser)
+// End-to-end tests: start Vite, drive the app in Chromium with software WebGL, or in Firefox.
+//   npm run test:e2e            (CHROME=/path/to/chrome to choose the browser)
+//   npm run test:e2e:firefox    (FIREFOX=/path/to/firefox to choose the browser)
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, firefox, type Browser, type Page } from "playwright-core";
 import { createServer, type ViteDevServer } from "vite";
 
 let server: ViteDevServer;
@@ -17,8 +18,12 @@ before(async () => {
   server = await createServer({ root: new URL("..", import.meta.url).pathname, server: { port: 0 }, logLevel: "error" });
   await server.listen();
   const url = server.resolvedUrls!.local[0]!;
-  const executablePath = process.env["CHROME"] ?? join(homedir(), ".cache/ms-playwright/chromium-1259/chrome-linux64/chrome");
-  browser = await chromium.launch({ executablePath, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  browser = process.env["BROWSER"] === "firefox"
+    ? await firefox.launch({ executablePath: process.env["FIREFOX"] ?? join(homedir(), ".cache/ms-playwright/firefox-1586/firefox/firefox") })
+    : await chromium.launch({
+      executablePath: process.env["CHROME"] ?? join(homedir(), ".cache/ms-playwright/chromium-1259/chrome-linux64/chrome"),
+      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    });
   page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
@@ -39,6 +44,9 @@ async function labelPos(name: string): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height - 3 };
 }
 
+/** Wait until a flick has spun out (fast browsers turn a quick drag into one). */
+const resting = () => page.waitForFunction(() => !(window as unknown as { app: { globe: { controls: { spinning: boolean } } } }).app.globe.controls.spinning);
+
 const camera = () => page.evaluate(() => {
   const p = (window as unknown as { app: { globe: { camera: { position: { x: number; y: number; z: number } } } } }).app.globe.camera.position;
   return [p.x, p.y, p.z];
@@ -58,6 +66,7 @@ test("dragging across the globe and over labels selects no text and moves the ca
 });
 
 test("clicking a label selects that place", async () => {
+  await resting();
   const pos = await labelPos("Paris");
   await page.mouse.click(pos.x, pos.y);
   await page.waitForTimeout(400);
