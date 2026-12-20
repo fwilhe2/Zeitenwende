@@ -10,7 +10,12 @@ import type { ZoneMap } from "./zones.ts";
 
 export { latLonToVector, vectorToLatLon };
 
-export const Overlay = { None: 0, SolarDeviation: 1, Offsets: 2 } as const;
+export const Overlay = { None: 0, SolarDeviation: 1, Offsets: 2, HoursOff: 3 } as const;
+
+/** Colours of the "hours off the sun" bands, −2 h (and less) to +4 h (and more); sRGB. */
+export const HOURS_OFF_COLORS: [number, string][] = [
+  [-2, "#2b5fb8"], [-1, "#80b0e8"], [0, "#5cbf6b"], [1, "#f2c14f"], [2, "#e8733b"], [3, "#c7302b"], [4, "#7a1021"],
+];
 export type Overlay = (typeof Overlay)[keyof typeof Overlay];
 
 const vertexShader = /* glsl */ `
@@ -80,6 +85,11 @@ vec3 diverging(float t) {           // t in [-1, 1]: blue (clock behind sun) .. 
   return lin(t < 0.0 ? mix(mid, neg, -t) : mix(mid, pos, t));
 }
 
+vec3 hoursOffColor(int k) {         // sRGB, from HOURS_OFF_COLORS
+${HOURS_OFF_COLORS.map(([k, hex]) => `  if (k <= ${k}) return vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(", ")});`).join("\n")}
+  return vec3(1.0);
+}
+
 vec3 hsv(float h, float s, float v) {
   vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
   return v * mix(vec3(1.0), k, s);
@@ -138,12 +148,19 @@ void main() {
       a *= pow(min(1.0, abs(t) * 1.6), 0.8);  // continuous: no colour where clock and sun agree
       float half_ = dev * 2.0;  // contour every 30 minutes, on land only
       contour = linesAt(half_, 1.0) * (1.0 - smoothstep(0.3, 1.0, fwidth(half_))) * (1.0 - ocean);
+    } else if (overlay == 3) {
+      // Whole hours off the mean sun (longitude only, as zones are chosen for the whole year):
+      // 0 within ±30 min, then one colour per hour, with a dark edge between bands.
+      float b = offH - lon / 15.0 + 0.5;
+      int k = clamp(int(floor(b)), -2, 4);
+      ov = lin(hoursOffColor(k));
+      contour = linesAt(b, 1.2) * (1.0 - smoothstep(0.3, 1.0, fwidth(b))) * (1.0 - ocean);
     } else {
       ov = lin(hsv(fract((offH + 12.0) / 26.0 * 0.85), 0.55, 0.95));
       if (fract(offH) > 0.01) ov = mix(ov, vec3(1.0), 0.35);  // half- and quarter-hour zones
     }
     // Nautical zones at sea are not what this is about: no clock-vs-sun colour there.
-    a *= overlay == 1 ? 1.0 - ocean : mix(1.0, 0.4, ocean);
+    a *= overlay == 2 ? mix(1.0, 0.4, ocean) : 1.0 - ocean;
     // Lift the night side a little under the overlay so its colours stay readable.
     vec3 base = mix(col, max(col, dayC * 0.12), a);
     col = mix(base, ov * mix(0.35, 1.0, dayK), a);

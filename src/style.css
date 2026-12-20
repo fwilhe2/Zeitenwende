@@ -138,3 +138,4 @@ dialog code { font-size: 12px; }
 
 #notice { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); max-width: 560px; z-index: 5; border-color: #d9a441; line-height: 1.4; }
 #notice code { background: rgba(255,255,255,.1); padding: 1px 4px; border-radius: 4px; }
+.chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 0 5px; border-radius: 4px; color: #111; font-weight: 650; font-size: 12px; }

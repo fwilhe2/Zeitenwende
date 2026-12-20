@@ -52,6 +52,10 @@ See [DATA-LICENSES.md](DATA-LICENSES.md#screenshots-and-animations-in-docsmedia)
   (red) or behind (blue) the actual sun, with contours every 30 minutes. Zones come from OpenStreetMap
   via timezone-boundary-builder. Offsets, including daylight saving time on the chosen date, come from your
   browser's tz database.
+- **Hours off the sun** overlay: is a place in the right zone? Clear steps: green where the clock is within 30 minutes of
+  the mean sun, then +1 h, +2 h, +3 h ahead (yellow to red) or behind (blue). The Netherlands, at 5°E, belongs in UTC±0 by the sun:
+  on CET it is 1 h off, on summer time (CEST) 2 h. Switch daylight saving time under What if to compare. The inspector says which
+  zone the sun gives a place and how far its clock is off in standard and in summer time.
 - **UTC offsets** overlay: the zone patchwork itself.
 - **Lines**: the ideal 15° zone meridians, the meridian where it is solar noon right now (yellow) and
   midnight (blue), equator, tropics, polar circles.
@@ -63,7 +67,8 @@ See [DATA-LICENSES.md](DATA-LICENSES.md#screenshots-and-animations-in-docsmedia)
   year on each place's clock. Presets: Spain ↔ Poland, Germany, China (one zone, 60° wide), Argentina.
 - **Crimea is Ukraine**: it is shown on Ukraine's legal time (Kyiv), and its places are listed under Ukraine. The tz database's
   Europe/Simferopol records the Moscow time that clocks there have run on since the 2014 occupation; that can be shown instead (Layers).
-- **What if**: no daylight saving time anywhere, or any zone on another offset (e.g. Spain on UTC).
+- **What if**: daylight saving time as legislated, never, or all year (permanent summer time, as debated in the EU),
+  or any zone on another offset (e.g. Spain on UTC).
 - **Time**: date and time sliders, play at real time up to a week per second ("same time" modes step whole days,
   so the terminator turns with the seasons instead of spinning). Keys: space plays/pauses, ←/→ steps 15 min, with Shift one day.
 - **Moving around**: drag the globe and the place you grabbed stays under the pointer (north stays up), flick it to let it spin

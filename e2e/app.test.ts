@@ -207,6 +207,28 @@ test("the time bar's sliders stay put while the clock text changes", async () =>
   assert.deepEqual(c, a);
 });
 
+test("Hours off the sun: the Netherlands is 1 h off in standard time and 2 h in summer time", async () => {
+  await page.evaluate(() => (window as unknown as { app: { setTime(t: number): void } }).app.setTime(Date.parse("2026-07-15T10:00Z")));
+  await page.fill("#search", "Amsterdam");
+  await page.keyboard.press("Enter");
+  await page.check('input[name="overlay"][value="3"]');
+  assert.match((await page.locator("#legend").textContent()) ?? "", /\+2 h ahead of the sun/);
+  const fit = page.locator("#inspector table.fit");
+  assert.match((await fit.textContent()) ?? "", /Standard time UTC\+1\s*\+1 h\s*40 min ahead\s*Summer time UTC\+2\s*\+2 h\s*1 h 40 min ahead/);
+  await page.waitForFunction(() => location.hash.includes("ov=3")); // the hash is written after a short pause
+
+  // Standard time all year: the clock shows 11:00, and is not called CEST any more.
+  await page.selectOption("#dst", "never");
+  assert.equal(await page.locator("#inspector .big").textContent(), "11:00");
+  assert.doesNotMatch((await page.locator("#inspector").textContent()) ?? "", /CEST/);
+  await page.waitForFunction(() => location.hash.includes("dst=never"));
+  await page.selectOption("#dst", "always");
+  await page.evaluate(() => (window as unknown as { app: { setTime(t: number): void } }).app.setTime(Date.parse("2026-01-15T10:00Z")));
+  assert.equal(await page.locator("#inspector .big").textContent(), "12:00", "summer time in January");
+  await page.selectOption("#dst", "real");
+  await page.check('input[name="overlay"][value="1"]');
+});
+
 test("missing imagery is explained on screen, not only in the console", async () => {
   const other = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   // What Vite serves for a file that is not there: its HTML page, status 200.

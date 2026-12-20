@@ -65,7 +65,7 @@ test("Crimea is Ukraine: Kyiv time by default, the clocks in use on request", as
   assert.equal(tzAt(map, 44.95, 34.1), "Europe/Simferopol", "Simferopol's zone");
   assert.equal(offsetMinutes("Europe/Simferopol", jan, legal), 120, "EET in winter");
   assert.equal(offsetMinutes("Europe/Simferopol", jul, legal), 180, "EEST in summer");
-  assert.equal(offsetMinutes("Europe/Simferopol", jul, { ...legal, noDst: true }), 120, "no-DST what-if uses Kyiv's standard time");
+  assert.equal(offsetMinutes("Europe/Simferopol", jul, { ...legal, dst: "never" }), 120, "no-DST what-if uses Kyiv's standard time");
   const clocks = { ...realWorld(), legalTime: false };
   assert.equal(offsetMinutes("Europe/Simferopol", jan, clocks), 180, "clocks under occupation: Moscow time");
   assert.equal(offsetMinutes("Europe/Simferopol", jul, clocks), 180);

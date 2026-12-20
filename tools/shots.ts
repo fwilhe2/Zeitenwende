@@ -56,11 +56,11 @@ await settle(page);
 await shot("05-china-click");
 
 await page.check('input[name="overlay"][value="2"]');
-await page.check("#nodst");
+await page.selectOption("#dst", "never");
 await settle(page);
 await shot("06-offsets-nodst");
 
-await page.uncheck("#nodst");
+await page.selectOption("#dst", "real");
 await page.check('input[name="overlay"][value="1"]');
 await page.getByRole("button", { name: "Argentina" }).click();
 await settle(page, 2500);

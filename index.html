@@ -27,6 +27,7 @@
     <summary><h2>Layers</h2></summary>
     <fieldset>
       <label><input type="radio" name="overlay" value="1" checked /> Clock minus sun</label>
+      <label><input type="radio" name="overlay" value="3" /> Hours off the sun</label>
       <label><input type="radio" name="overlay" value="2" /> UTC offsets</label>
       <label><input type="radio" name="overlay" value="0" /> None</label>
     </fieldset>
@@ -45,7 +46,13 @@
       </select>
     </label>
     <h2>What if…</h2>
-    <label><input id="nodst" type="checkbox" /> No daylight saving time anywhere</label>
+    <label class="range">Daylight saving
+      <select id="dst">
+        <option value="real">as legislated</option>
+        <option value="never">never (standard time all year)</option>
+        <option value="always">all year (summer time all year)</option>
+      </select>
+    </label>
     <div id="overrides"></div>
   </details>
 

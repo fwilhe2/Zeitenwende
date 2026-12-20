@@ -34,16 +34,23 @@ export function standardOffsetMinutes(tz: string, year: number): number {
   return v;
 }
 
+/** Summer (DST) offset in a year: the larger of mid-January and mid-July; the standard offset where there is no DST. */
+export function summerOffsetMinutes(tz: string, year: number): number {
+  return Math.max(realOffsetMinutes(tz, Date.UTC(year, 0, 15)), realOffsetMinutes(tz, Date.UTC(year, 6, 15)));
+}
+
+/** Daylight saving time as legislated, never (standard time all year) or all year (permanent summer time). */
+export type Dst = "real" | "never" | "always";
+
 export interface WhatIf {
-  /** Ignore daylight saving time everywhere. */
-  noDst: boolean;
+  dst: Dst;
   /** Fixed offset in minutes for a zone, replacing its real rules. */
   overrides: Map<string, number>;
   /** Use the legal time of the country a territory belongs to where it differs from the clocks in use (see LEGAL_TIME). */
   legalTime: boolean;
 }
 
-export const realWorld = (): WhatIf => ({ noDst: false, overrides: new Map(), legalTime: true });
+export const realWorld = (): WhatIf => ({ dst: "real", overrides: new Map(), legalTime: true });
 
 /**
  * Territories whose clocks, as the tz database records them, differ from the legal time of the
@@ -67,8 +74,22 @@ export function offsetMinutes(tz: string, ms: number, whatIf: WhatIf): number {
   const o = whatIf.overrides.get(tz);
   if (o !== undefined) return o;
   const rules = rulesFor(tz, whatIf);
-  if (whatIf.noDst) return standardOffsetMinutes(rules, new Date(ms).getUTCFullYear());
+  if (whatIf.dst === "never") return standardOffsetMinutes(rules, new Date(ms).getUTCFullYear());
+  if (whatIf.dst === "always") return summerOffsetMinutes(rules, new Date(ms).getUTCFullYear());
   return realOffsetMinutes(rules, ms);
+}
+
+/** The whole-hour offset the sun gives a longitude: its nearest 15° meridian (UTC+1 for 7.5°E–22.5°E). */
+export function sunZoneMinutes(lon: number): number {
+  return Math.round(lon / 15) * 60 || 0; // || 0: no −0
+}
+
+/**
+ * How many hours a clock at `offsetMin` is off the mean sun at `lon`, rounded to whole hours: 0 if it is
+ * within 30 minutes. The Netherlands (5°E) on CEST (UTC+2): 1 h 40 min ahead, so 2.
+ */
+export function hoursOffSun(offsetMin: number, lon: number): number {
+  return Math.round((offsetMin - lon * 4) / 60) || 0;
 }
 
 /** "HH:MM" of an instant on a clock running at `offsetMin` from UTC. */

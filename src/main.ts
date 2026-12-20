@@ -1,9 +1,9 @@
 import { DAY, HOUR, MINUTE, moon, moonAltitude, moonDay, sun, sunAltitude, sunDay, terminatorLongitudes, type SunDay, type MoonDay } from "./astro.ts";
 import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./chart.ts";
 import { latLonToVector } from "./geo.ts";
-import { Globe, Overlay } from "./globe.ts";
+import { Globe, HOURS_OFF_COLORS, Overlay } from "./globe.ts";
 import { distanceKm, findPlace, nearestPlace, parsePlaces, searchPlaces, type Place, type PlacesFile } from "./places.ts";
-import { formatDuration, formatOffset, hhmm, LEGAL_TIME, localDayStart, offsetMinutes, realWorld, rulesFor, standardOffsetMinutes, timeOnClock, type WhatIf } from "./tz.ts";
+import { formatDuration, formatOffset, hhmm, hoursOffSun, LEGAL_TIME, localDayStart, offsetMinutes, realOffsetMinutes, realWorld, rulesFor, standardOffsetMinutes, sunZoneMinutes, timeOnClock, type Dst, type WhatIf } from "./tz.ts";
 import { decodeZonePng, tzAt, type ZoneMap, type ZonesMeta } from "./zones.ts";
 import sources from "../tools/sources.json";
 
@@ -228,6 +228,23 @@ function dayEvents(spot: Spot, dayStart: number) {
   return v;
 }
 
+/** Which zone the sun gives this place, and how far its clock is off it in standard and in summer time. */
+function zoneFit(s: Spot): string {
+  const year = new Date(state.time).getUTCFullYear();
+  const at = (dst: Dst) => offsetMinutes(s.tz!, Date.UTC(year, 0, 15), { ...state.whatIf, dst });
+  const std = at("never"), summer = at("always");
+  const chip = (off: number) => {
+    const k = hoursOffSun(off, s.lon);
+    const color = HOURS_OFF_COLORS.find(([b]) => k <= b)?.[1] ?? HOURS_OFF_COLORS.at(-1)![1];
+    const ahead = off - 4 * s.lon;
+    return `<span class="chip" style="background:${color}">${k === 0 ? "fits" : `${k > 0 ? "+" : "−"}${Math.abs(k)} h`}</span> <span class="sub">${formatDuration(Math.abs(ahead), false)} ${ahead >= 0 ? "ahead" : "behind"}</span>`;
+  };
+  const row = (name: string, off: number) => `<tr><td>${name} ${formatOffset(off)}</td><td>${chip(off)}</td></tr>`;
+  return `<h2>Zone against the sun</h2>
+    <p class="note" style="margin-top:0">By the sun, ${fmtLon(s.lon)} belongs in <b>${formatOffset(sunZoneMinutes(s.lon))}</b> (nearest 15° meridian).</p>
+    <table class="fit">${summer === std ? row("All year", std) : row("Standard time", std) + row("Summer time", summer)}</table>`;
+}
+
 function renderInspector(): void {
   const el = $("inspector");
   const s = state.selected;
@@ -248,7 +265,9 @@ function renderInspector(): void {
   const delta = s.lon - ref;
   const sunAlt = sunAltitude(s.lat, s.lon, t);
   const moonAlt = moonAltitude(s.lat, s.lon, t);
-  const abbr = s.tz && !state.whatIf.overrides.has(s.tz) ? zoneAbbrev(rulesFor(s.tz, state.whatIf), t) : "";
+  // The real clock's name ("CEST") only while the what-ifs leave that clock as it is.
+  const abbr = s.tz && dev.off === realOffsetMinutes(rulesFor(s.tz, state.whatIf), t) && !state.whatIf.overrides.has(s.tz)
+    ? zoneAbbrev(rulesFor(s.tz, state.whatIf), t) : "";
   const legal = s.tz ? LEGAL_TIME[s.tz] : undefined;
   const overridden = s.tz ? state.whatIf.overrides.has(s.tz) : false;
   const isPinned = state.pins.some((p) => p.lat === s.lat && p.lon === s.lon);
@@ -272,6 +291,7 @@ function renderInspector(): void {
       ${state.eot ? `<tr><td>Equation of time today (sun ${formatDuration(Math.abs(sn.eotMinutes), false)} ${sn.eotMinutes >= 0 ? "early" : "late"})</td><td>${formatDuration(dev.eot)}</td></tr>` : ""}
       <tr class="total"><td>Clock minus sun</td><td>${formatDuration(dev.total)}</td></tr>
     </table>
+    ${s.tz ? zoneFit(s) : ""}
     <h2>This day, on the local clock</h2>
     <table>
       <tr><td>Sunrise</td><td>${clock(ev.sun.rise)}</td></tr>
@@ -537,7 +557,7 @@ function writeHash(): void {
   q.set("ov", String(state.overlay));
   if (state.dayNight) q.set("mode", "daynight");
   if (!state.eot) q.set("eot", "0");
-  if (state.whatIf.noDst) q.set("nodst", "1");
+  if (state.whatIf.dst !== "real") q.set("dst", state.whatIf.dst);
   if (!state.whatIf.legalTime) q.set("crimea", "clocks");
   if (state.whatIf.overrides.size) q.set("whatif", [...state.whatIf.overrides].map(([tz, m]) => `${tz}=${m}`).join("|"));
   history.replaceState(null, "", `#${q.toString()}`);
@@ -559,7 +579,8 @@ function readHash(): { cam?: number[] } {
   const ov = q.get("ov");
   if (ov !== null) state.overlay = Number(ov) as Overlay;
   if (q.get("eot") === "0") state.eot = false;
-  if (q.get("nodst") === "1") state.whatIf.noDst = true;
+  const dst = q.get("dst") ?? (q.get("nodst") === "1" ? "never" : null); // nodst=1: links from before
+  if (dst === "never" || dst === "always") state.whatIf.dst = dst;
   if (q.get("crimea") === "clocks") state.whatIf.legalTime = false;
   wantDayNight = q.get("mode") === "daynight";
   for (const kv of (q.get("whatif") ?? "").split("|").filter(Boolean)) {
@@ -618,6 +639,10 @@ function renderLegend(): void {
     el.innerHTML = `<div class="legend-bar" style="background:linear-gradient(90deg,#2b6bd9,#f5f2eb,#d9382b)"></div>
       <div class="legend-scale"><span>−3 h</span><span>0</span><span>+3 h</span></div>
       <div class="legend-note">Red: clock ahead of the sun (solar noon after 12:00). Blue: behind. Contours every 30 min.</div>`;
+  } else if (state.overlay === Overlay.HoursOff) {
+    const label = (k: number) => k === 0 ? "within 30 min: the right zone" : `${k > 0 ? "+" : "−"}${Math.abs(k)} h${k === -2 ? " or more" : k === 4 ? " or more" : ""} ${k > 0 ? "ahead of" : "behind"} the sun`;
+    el.innerHTML = HOURS_OFF_COLORS.slice().reverse().map(([k, c]) => `<div class="band"><span style="background:${c}"></span>${label(k)}</div>`).join("")
+      + `<div class="legend-note">The clock against the mean sun (longitude only), in whole hours. Try Daylight saving under What if.</div>`;
   } else if (state.overlay === Overlay.Offsets) {
     el.innerHTML = `<div class="legend-bar" style="background:linear-gradient(90deg,hsl(0 55% 60%),hsl(60 55% 60%),hsl(120 55% 60%),hsl(180 55% 60%),hsl(240 55% 60%),hsl(300 55% 60%))"></div>
       <div class="legend-scale"><span>UTC−12</span><span>UTC+14</span></div>
@@ -679,9 +704,9 @@ function bindControls(): void {
   const crimea = $<HTMLSelectElement>("crimea");
   crimea.value = state.whatIf.legalTime ? "legal" : "clocks";
   crimea.onchange = () => { state.whatIf.legalTime = crimea.value === "legal"; globe.setLegalTime(state.whatIf.legalTime); whatIfChanged(); };
-  const nodst = $<HTMLInputElement>("nodst");
-  nodst.checked = state.whatIf.noDst;
-  nodst.onchange = () => { state.whatIf.noDst = nodst.checked; whatIfChanged(); };
+  const dst = $<HTMLSelectElement>("dst");
+  dst.value = state.whatIf.dst;
+  dst.onchange = () => { state.whatIf.dst = dst.value as Dst; whatIfChanged(); };
   // Side panels end above the time bar, however many rows it wraps to.
   const bar = $("timebar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--above-bar", `${innerHeight - bar.getBoundingClientRect().top + 8}px`)).observe(bar);
