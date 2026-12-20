@@ -361,6 +361,9 @@ export class Globe {
       p = (async () => {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+        // A dev server answers a missing file with its HTML page and status 200.
+        const type = res.headers.get("content-type") ?? "";
+        if (!type.startsWith("image/")) throw new Error(`${url}: not an image (${type || "no content type"})`);
         const full = await createImageBitmap(await res.blob());
         const width = Math.min(full.width, maxWidth, this.maxTextureSize);
         const height = Math.round((full.height * width) / full.width);

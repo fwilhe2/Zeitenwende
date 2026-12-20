@@ -1,6 +1,7 @@
 // End-to-end tests: start Vite, drive the app in Chromium with software WebGL.
 //   npm run test:e2e        (CHROME=/path/to/chrome to choose the browser)
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -179,6 +180,22 @@ test("Day & night hides overlay and lines, and switching it off restores them", 
   assert.equal(await page.getAttribute("#daynight", "aria-pressed"), "false");
   assert.equal(await checked('input[name="overlay"][value="1"]'), true);
   for (const id of ["#grid", "#twilight", "#ahead", "#borders"]) assert.equal(await checked(id), true, id);
+});
+
+test("missing imagery is explained on screen, not only in the console", async () => {
+  const other = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  // What Vite serves for a file that is not there: its HTML page, status 200.
+  await other.route("**/data/textures/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!DOCTYPE html>" }));
+  await other.goto(page.url());
+  const notice = other.locator("#notice");
+  await notice.waitFor({ state: "visible", timeout: 60_000 });
+  assert.match((await notice.textContent()) ?? "", /npm run data/);
+  await other.close();
+});
+
+test("no imagery notice when the imagery is there", { skip: !existsSync(new URL("../public/data/textures/blackmarble.jpg", import.meta.url)) && "run npm run data first" }, async () => {
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator("#notice").isVisible(), false);
 });
 
 test("no errors in the console", () => {

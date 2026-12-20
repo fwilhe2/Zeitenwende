@@ -133,6 +133,15 @@ async function updateDayTextures(): Promise<void> {
 }
 const NIGHT_URL = "data/textures/blackmarble.jpg";
 
+/** Imagery is downloaded by `npm run data`, not committed: say so on screen when it is missing. */
+function imageryMissing(e: unknown): void {
+  const el = $("notice");
+  if (!el.hidden) return;
+  console.warn("Earth imagery", e);
+  el.innerHTML = `<b>No Earth imagery.</b> The NASA images are not in the repository: run <code>npm run data</code> once, then reload. (${escapeHtml(String(e))})`;
+  el.hidden = false;
+}
+
 function updateSky(): void {
   const s = sun(state.time);
   const m = moon(state.time);
@@ -145,7 +154,7 @@ function setTime(ms: number, fromSlider = false): void {
   state.time = ms;
   updateSky();
   updateZoneOffsets();
-  void updateDayTextures();
+  updateDayTextures().catch(imageryMissing);
   if (!fromSlider) syncTimeInputs();
   renderClock();
   labelsDirty = true;
@@ -833,7 +842,7 @@ async function start(): Promise<void> {
   setTime(state.time);
   requestAnimationFrame(tick);
 
-  globe.loadTexture(NIGHT_URL, 8192).then((t) => globe.setNightTexture(t), (e) => console.error("night texture", e));
+  globe.loadTexture(NIGHT_URL, 8192).then((t) => globe.setNightTexture(t), imageryMissing);
 }
 
 start().catch((e: unknown) => {
