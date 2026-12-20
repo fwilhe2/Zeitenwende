@@ -12,6 +12,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #02040a; col
 #globe { position: fixed; inset: 0; }
 #globe canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 #globe canvas:active { cursor: grabbing; }
+#globe canvas.over-label { cursor: pointer; }
+/* Dragging the globe must never select text: not the labels, not the panels it passes over. */
+#globe, #labels, #timebar, #top h1 { user-select: none; -webkit-user-select: none; }
+#globe canvas { touch-action: none; }
 button, select, input { font: inherit; color: inherit; }
 button { background: rgba(255,255,255,0.08); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 button:hover { background: rgba(255,255,255,0.16); }
@@ -104,7 +108,7 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 #attribution button.link { font-size: 11px; }
 
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.label { position: absolute; transform: translate(-50%, -100%); padding: 0 4px 6px; white-space: nowrap; pointer-events: auto; cursor: pointer;
+.label { position: absolute; transform: translate(-50%, -100%); padding: 0 4px 6px; white-space: nowrap; pointer-events: none;
   font-size: 11.5px; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000; }
 .label::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; }
 .label.big { font-size: 12.5px; font-weight: 600; }

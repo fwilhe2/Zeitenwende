@@ -432,11 +432,6 @@ function updateLabels(): void {
   while (labelPool.length < out.length) {
     const d = document.createElement("div");
     d.className = "label";
-    d.addEventListener("click", () => {
-      const target = labelPlace.get(d);
-      if (!target) return;
-      select("population" in target ? spotFromPlace(target) : target);
-    });
     layer.appendChild(d);
     labelPool.push(d);
   }
@@ -450,6 +445,17 @@ function updateLabels(): void {
     d.innerHTML = `${escapeHtml(l.text)}${l.time ? `<span class="t">${l.time}</span>` : ""}`;
     labelPlace.set(d, l.target);
   });
+}
+
+/** The place whose label (name or dot) is under a client-space point, topmost first. */
+function labelAt(x: number, y: number): Spot | Place | null {
+  for (let i = labelPool.length - 1; i >= 0; i--) {
+    const d = labelPool[i]!;
+    if (d.style.display === "none") continue;
+    const r = d.getBoundingClientRect();
+    if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return labelPlace.get(d) ?? null;
+  }
+  return null;
 }
 
 // ---------- batching UI updates ----------
@@ -637,14 +643,27 @@ function bindControls(): void {
     else if (e.key === "Escape") select(null);
   });
 
-  // Click (not drag) on the globe selects that point.
+  // Click (not drag) on the globe selects the label there, else the point. Labels let the pointer
+  // through (pointer-events: none) so that a drag starting on one still moves the globe.
   const canvas = globe.renderer.domElement;
   let down: { x: number; y: number } | null = null;
-  canvas.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
+  canvas.addEventListener("pointerdown", (e) => {
+    down = { x: e.clientX, y: e.clientY };
+    e.preventDefault(); // no text selection starting from a drag on the globe
+  });
   canvas.addEventListener("pointerup", (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+    down = null;
+    const label = labelAt(e.clientX, e.clientY);
+    if (label) {
+      select("population" in label ? spotFromPlace(label) : label);
+      return;
+    }
     const hit = globe.pick(e.clientX, e.clientY);
     if (hit) select(spotFromPoint(hit.lat, hit.lon));
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.buttons === 0) canvas.classList.toggle("over-label", labelAt(e.clientX, e.clientY) !== null);
   });
   globe.controls.addEventListener("change", () => { labelsDirty = true; scheduleHash(); });
 
