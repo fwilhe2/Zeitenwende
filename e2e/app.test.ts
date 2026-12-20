@@ -151,6 +151,20 @@ test("typing a time sets it on the selected place's clock", async () => {
   assert.match((await page.locator("#clock").textContent()) ?? "", /UTC 17:00/);
 });
 
+test("Crimea is shown as Ukraine, on Kyiv time unless the clocks under occupation are chosen", async () => {
+  await page.fill("#search", "Simferopol");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  const text = async () => (await page.locator("#inspector").textContent()) ?? "";
+  assert.match(await text(), /Crimea, Ukraine/);
+  assert.match(await text(), /Europe\/Simferopol · UTC\+2 \(EET\)/);
+  assert.match(await text(), /Crimea is Ukraine/);
+  await page.selectOption("#crimea", "clocks");
+  await page.waitForTimeout(400);
+  assert.match(await text(), /Europe\/Simferopol · UTC\+3/);
+  await page.selectOption("#crimea", "legal");
+});
+
 test("no errors in the console", () => {
   assert.deepEqual(errors, []);
 });

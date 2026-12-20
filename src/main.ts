@@ -3,7 +3,7 @@ import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./char
 import { latLonToVector } from "./geo.ts";
 import { Globe, Overlay } from "./globe.ts";
 import { distanceKm, findPlace, nearestPlace, parsePlaces, searchPlaces, type Place, type PlacesFile } from "./places.ts";
-import { formatDuration, formatOffset, hhmm, localDayStart, offsetMinutes, realWorld, standardOffsetMinutes, timeOnClock, type WhatIf } from "./tz.ts";
+import { formatDuration, formatOffset, hhmm, LEGAL_TIME, localDayStart, offsetMinutes, realWorld, rulesFor, standardOffsetMinutes, timeOnClock, type WhatIf } from "./tz.ts";
 import { decodeZonePng, tzAt, type ZoneMap, type ZonesMeta } from "./zones.ts";
 import sources from "../tools/sources.json";
 
@@ -76,7 +76,7 @@ function offsetOf(tz: string | null, ms: number): number {
 function standardOf(tz: string | null, ms: number): number {
   if (!tz) return 0;
   const o = state.whatIf.overrides.get(tz);
-  return o ?? standardOffsetMinutes(tz, new Date(ms).getUTCFullYear());
+  return o ?? standardOffsetMinutes(rulesFor(tz, state.whatIf), new Date(ms).getUTCFullYear());
 }
 
 /** Clock minus actual (or mean) solar time in minutes, and its parts. */
@@ -238,7 +238,8 @@ function renderInspector(): void {
   const delta = s.lon - ref;
   const sunAlt = sunAltitude(s.lat, s.lon, t);
   const moonAlt = moonAltitude(s.lat, s.lon, t);
-  const abbr = s.tz ? zoneAbbrev(s.tz, t) : "";
+  const abbr = s.tz && !state.whatIf.overrides.has(s.tz) ? zoneAbbrev(rulesFor(s.tz, state.whatIf), t) : "";
+  const legal = s.tz ? LEGAL_TIME[s.tz] : undefined;
   const overridden = s.tz ? state.whatIf.overrides.has(s.tz) : false;
   const isPinned = state.pins.some((p) => p.lat === s.lat && p.lon === s.lon);
   const dayLen = ev.sun.polar === "day" ? "24 h (polar day)" : ev.sun.polar === "night" ? "0 h (polar night)" : formatDuration(ev.sun.dayLengthHours * 60, false);
@@ -277,6 +278,7 @@ function renderInspector(): void {
       <button id="insp-fly">Fly here</button>
     </div>
     ${s.tz ? `<p class="note">What if ${escapeHtml(s.tz)} used <select id="insp-override">${overrideOptions(s.tz)}</select></p>` : ""}
+    ${legal ? `<p class="note">${escapeHtml(legal.note)} Shown: ${state.whatIf.legalTime ? "Ukraine's legal time" : "the clocks in use (Moscow time)"}; switch under Layers.</p>` : ""}
     ${s.tz === "Asia/Urumqi" ? `<p class="note">Xinjiang: the tz database follows the local "Xinjiang time" (UTC+6); official clocks show Beijing time (UTC+8). Use the what-if to compare.</p>` : ""}
   `;
   $("insp-close").onclick = () => select(null);
@@ -521,6 +523,7 @@ function writeHash(): void {
   q.set("ov", String(state.overlay));
   if (!state.eot) q.set("eot", "0");
   if (state.whatIf.noDst) q.set("nodst", "1");
+  if (!state.whatIf.legalTime) q.set("crimea", "clocks");
   if (state.whatIf.overrides.size) q.set("whatif", [...state.whatIf.overrides].map(([tz, m]) => `${tz}=${m}`).join("|"));
   history.replaceState(null, "", `#${q.toString()}`);
 }
@@ -541,6 +544,7 @@ function readHash(): { cam?: number[] } {
   if (ov !== null) state.overlay = Number(ov) as Overlay;
   if (q.get("eot") === "0") state.eot = false;
   if (q.get("nodst") === "1") state.whatIf.noDst = true;
+  if (q.get("crimea") === "clocks") state.whatIf.legalTime = false;
   for (const kv of (q.get("whatif") ?? "").split("|").filter(Boolean)) {
     const [tz, m] = kv.split("=");
     if (tz && m !== undefined && !Number.isNaN(Number(m))) state.whatIf.overrides.set(tz, Number(m));
@@ -622,6 +626,9 @@ function bindControls(): void {
   check("twilight", () => state.twilight, (v) => (state.twilight = v));
   check("labels-on", () => state.labels, (v) => (state.labels = v));
   check("ahead", () => state.ahead, (v) => (state.ahead = v));
+  const crimea = $<HTMLSelectElement>("crimea");
+  crimea.value = state.whatIf.legalTime ? "legal" : "clocks";
+  crimea.onchange = () => { state.whatIf.legalTime = crimea.value === "legal"; globe.setLegalTime(state.whatIf.legalTime); whatIfChanged(); };
   const nodst = $<HTMLInputElement>("nodst");
   nodst.checked = state.whatIf.noDst;
   nodst.onchange = () => { state.whatIf.noDst = nodst.checked; whatIfChanged(); };
@@ -745,6 +752,12 @@ function bindControls(): void {
   };
 }
 
+/** Zone id pairs whose shared border is not a border under legal time (Crimea – mainland Ukraine). */
+function legalBorderPairs(map: ZoneMap): [number, number][] {
+  const id = (tz: string) => map.tzids.indexOf(tz) + 1;
+  return Object.entries(LEGAL_TIME).map(([tz, l]) => [id(tz), id(l.rules)] as [number, number]).filter(([a, b]) => a > 0 && b > 0);
+}
+
 // ---------- start ----------
 
 async function start(): Promise<void> {
@@ -752,14 +765,14 @@ async function start(): Promise<void> {
   const [meta, png, borders, placesFile] = await Promise.all([
     fetch("data/zones/zones.json").then((r) => r.json() as Promise<ZonesMeta>),
     fetch("data/zones/zone-ids.png").then((r) => r.arrayBuffer()),
-    fetch("data/zones/borders.json").then((r) => r.json() as Promise<{ lines: { tz: number; coords: number[] }[] }>),
+    fetch("data/zones/borders.json").then((r) => r.json() as Promise<{ lines: { tz: number; other: number; coords: number[] }[] }>),
     fetch("data/places/places.json").then((r) => r.json() as Promise<PlacesFile>),
   ]);
   const decoded = await decodeZonePng(new Uint8Array(png));
   zoneMap = { ...decoded, tzids: meta.tzids };
   places = parsePlaces(placesFile);
   globe.setZoneMap(zoneMap);
-  globe.setBorders(borders.lines);
+  globe.setBorders(borders.lines, legalBorderPairs(zoneMap));
 
   const view = readHash();
   if (view.cam) {
@@ -767,6 +780,7 @@ async function start(): Promise<void> {
     globe.controls.set({ focus: latLonToVector(lat, lon), range });
     globe.controls.set({ tilt: (tilt * Math.PI) / 180 });
   }
+  globe.setLegalTime(state.whatIf.legalTime);
   bindControls();
   renderPresets();
   renderOverrides();

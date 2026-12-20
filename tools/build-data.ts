@@ -6,7 +6,7 @@
 // Outputs:
 //   public/data/zones/zone-ids.png   equirectangular zone ids (R = low byte, G = high byte), committed, ODbL
 //   public/data/zones/zones.json     id -> IANA tzid, committed, ODbL
-//   public/data/zones/borders.json   simplified zone outlines, committed, ODbL
+//   public/data/zones/borders.json   simplified borders between land zones (with the zones on both sides), committed, ODbL
 //   public/data/places/places.json   Natural Earth populated places, committed, public domain
 //   public/data/textures/*.jpg       NASA images, copied as they are, not committed (public domain)
 import { createHash } from "node:crypto";
@@ -114,11 +114,35 @@ interface PlaceFeature {
   properties: { name: string; adm0name: string; adm1name: string | null; latitude: number; longitude: number; pop_max: number; scalerank: number };
 }
 
+/**
+ * Corrections to Natural Earth's country of a place, by its first-level region. Natural Earth
+ * 5.1.2 lists Crimea under Russia (its de facto view); in this project Crimea is Ukraine.
+ * Documented in DATA-LICENSES.md.
+ */
+const COUNTRY_BY_REGION: Record<string, { from: string; to: string }> = {
+  Crimea: { from: "Russia", to: "Ukraine" },
+  Sevastopol: { from: "Russia", to: "Ukraine" },
+};
+
+/** Plain errors in Natural Earth 5.1.2: region of a place, by "name|country". */
+const REGION_FIXES: Record<string, string> = {
+  "Kherson|Ukraine": "Kherson", // the city is in Kherson Oblast, not Crimea
+};
+
+function region(p: PlaceFeature["properties"]): string {
+  return REGION_FIXES[`${p.name}|${p.adm0name}`] ?? p.adm1name ?? "";
+}
+
+function country(p: PlaceFeature["properties"]): string {
+  const fix = p.adm1name ? COUNTRY_BY_REGION[p.adm1name] : undefined;
+  return fix && p.adm0name === fix.from ? fix.to : p.adm0name;
+}
+
 /** A compact place list: [name, country, region, lat, lon, population, scalerank], largest first. */
 function buildPlaces(buf: Buffer, src: Source): void {
   const features = (JSON.parse(buf.toString("utf8")) as { features: PlaceFeature[] }).features;
   const rows = features
-    .map(({ properties: p }) => [p.name, p.adm0name, p.adm1name ?? "", round4(p.latitude), round4(p.longitude), p.pop_max, p.scalerank] as const)
+    .map(({ properties: p }) => [p.name, country(p), region(p), round4(p.latitude), round4(p.longitude), p.pop_max, p.scalerank] as const)
     .sort((a, b) => b[5] - a[5]);
   const dir = join(outDir, "places");
   mkdirSync(dir, { recursive: true });
@@ -140,7 +164,7 @@ function round4(x: number): number {
  * Each border comes from both neighbours' rings, so only the side with the smaller id keeps it.
  * Output: open polylines [lon, lat, lon, lat, …] in hundredths of a degree.
  */
-function landBorders(features: Feature[], idOf: Map<string, number>, ids: Uint16Array, tzids: string[]): { tz: number; coords: number[] }[] {
+function landBorders(features: Feature[], idOf: Map<string, number>, ids: Uint16Array, tzids: string[]): { tz: number; other: number; coords: number[] }[] {
   const isLand = (id: number) => id > 0 && !tzids[id - 1]!.startsWith("Etc/");
   const at = (lon: number, lat: number) => {
     const x = Math.min(ZONE_WIDTH - 1, Math.max(0, Math.floor(((lon + 180) / 360) * ZONE_WIDTH)));
@@ -148,7 +172,7 @@ function landBorders(features: Feature[], idOf: Map<string, number>, ids: Uint16
     return ids[y * ZONE_WIDTH + x]!;
   };
   const probe = (2 * 360) / ZONE_WIDTH; // two pixels
-  const out: { tz: number; coords: number[] }[] = [];
+  const out: { tz: number; other: number; coords: number[] }[] = [];
   for (const f of features) {
     const id = idOf.get(f.properties.tzid)!;
     if (!isLand(id)) continue;
@@ -156,8 +180,9 @@ function landBorders(features: Feature[], idOf: Map<string, number>, ids: Uint16
       for (const ring of poly) {
         const simple = simplify(ring, BORDER_TOLERANCE);
         let current: number[] = [];
+        let currentOther = 0;
         const flush = () => {
-          if (current.length >= 4) out.push({ tz: id, coords: current });
+          if (current.length >= 4) out.push({ tz: id, other: currentOther, coords: current });
           current = [];
         };
         for (let i = 0; i + 1 < simple.length; i++) {
@@ -169,7 +194,9 @@ function landBorders(features: Feature[], idOf: Map<string, number>, ids: Uint16
           const left = at(mx + nx, my + ny), right = at(mx - nx, my - ny);
           const other = left === id ? right : right === id ? left : left;
           const keep = isLand(left) && isLand(right) && left !== right && (left === id || right === id) && id < other;
+          if (keep && other !== currentOther) flush(); // one line per pair of zones
           if (keep) {
+            currentOther = other;
             if (current.length === 0) current.push(round2(ax), round2(ay));
             current.push(round2(bx), round2(by));
           } else flush();

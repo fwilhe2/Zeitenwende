@@ -28,10 +28,20 @@ which is public domain.
 - The rendered globe is a *produced work*: the app always shows the attribution in the corner, with links to OpenStreetMap's
   copyright page and the ODbL, and lists it in "About & licenses". Anyone who runs or hosts this app keeps that notice.
 
+### Crimea and the tz database
+
+The tz database's zone `Europe/Simferopol` follows the clocks in use, which run on Moscow time since the Russian occupation in
+2014; the tz database records clock practice and takes no position on borders. Crimea is Ukraine, and by Ukrainian law it keeps
+Kyiv time: the app shows that by default (`LEGAL_TIME` in `src/tz.ts`) and does not draw the Crimea – mainland zone border.
+The clocks in use can be shown instead (Layers → Crimea) for comparing them with the sun.
+
 ### Natural Earth (public domain)
 
 - <https://www.naturalearthdata.com/about/terms-of-use/>: "All versions of Natural Earth raster + vector map data found on this
   website are in the public domain." Pinned to tag `v5.1.2` of <https://github.com/nvkelso/natural-earth-vector>.
+- Corrections made in `tools/build-data.ts`: Natural Earth 5.1.2 lists Crimea (Sevastopol, Simferopol, Kerch, …) under Russia,
+  its de facto view; here **Crimea is Ukraine**, so those places are listed under Ukraine. Kherson is listed in region "Crimea";
+  it is in Kherson Oblast.
 - `src/places.ts` adds five towns Natural Earth leaves out (Aachen, Görlitz, …). Their coordinates are facts, not licensed data.
 
 ### NASA imagery (public domain)

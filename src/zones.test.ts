@@ -57,3 +57,32 @@ test("setting a time on a local clock keeps the local date", async () => {
   assert.equal(timeOnClock(t, 60, ""), t, "empty input changes nothing");
   assert.equal(hhmm(timeOnClock(t, -180, "06:45"), -180), "06:45");
 });
+
+test("Crimea is Ukraine: Kyiv time by default, the clocks in use on request", async () => {
+  const { offsetMinutes, realWorld } = await import("./tz.ts");
+  const legal = realWorld();
+  const jan = Date.UTC(2026, 0, 15), jul = Date.UTC(2026, 6, 15);
+  assert.equal(tzAt(map, 44.95, 34.1), "Europe/Simferopol", "Simferopol's zone");
+  assert.equal(offsetMinutes("Europe/Simferopol", jan, legal), 120, "EET in winter");
+  assert.equal(offsetMinutes("Europe/Simferopol", jul, legal), 180, "EEST in summer");
+  assert.equal(offsetMinutes("Europe/Simferopol", jul, { ...legal, noDst: true }), 120, "no-DST what-if uses Kyiv's standard time");
+  const clocks = { ...realWorld(), legalTime: false };
+  assert.equal(offsetMinutes("Europe/Simferopol", jan, clocks), 180, "clocks under occupation: Moscow time");
+  assert.equal(offsetMinutes("Europe/Simferopol", jul, clocks), 180);
+});
+
+test("Crimean places are listed under Ukraine", () => {
+  const places = JSON.parse(readFileSync(new URL("../public/data/places/places.json", import.meta.url), "utf8")) as { rows: string[][] };
+  const crimea = places.rows.filter((r) => r[2] === "Crimea" || r[2] === "Sevastopol");
+  assert.ok(crimea.length >= 5);
+  for (const r of crimea) assert.equal(r[1], "Ukraine", r[0]);
+  assert.ok(!places.rows.some((r) => r[0] === "Kherson" && r[2] === "Crimea"), "Kherson is not in Crimea");
+});
+
+test("border lines know the zones on both sides", () => {
+  const borders = JSON.parse(readFileSync(new URL("borders.json", dir), "utf8")) as { lines: { tz: number; other: number }[] };
+  const id = (tz: string) => map.tzids.indexOf(tz) + 1;
+  const [crimea, kyiv] = [id("Europe/Simferopol"), id("Europe/Kyiv")];
+  assert.ok(borders.lines.every((l) => l.other > 0 && l.other !== l.tz));
+  assert.ok(borders.lines.some((l) => (l.tz === crimea && l.other === kyiv) || (l.tz === kyiv && l.other === crimea)), "Crimea – mainland border exists, to be hidden");
+});

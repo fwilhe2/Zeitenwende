@@ -209,6 +209,7 @@ export class Globe {
   private readonly zoneInfo: THREE.DataTexture;
   private readonly zoneInfoData: Float32Array;
   private borders: THREE.LineSegments | null = null;
+  private legalBorders: THREE.LineSegments | null = null;
   private highlight: THREE.LineSegments | null = null;
   private bordersByZone = new Map<number, number[][]>();
   private readonly sunSprite: THREE.Sprite;
@@ -419,18 +420,31 @@ export class Globe {
     this.dirty = true;
   }
 
-  setBorders(lines: { tz: number; coords: number[] }[]): void {
+  /**
+   * Zone borders. Each line knows the zones on both sides; lines between a pair in `legalPairs`
+   * (a territory and the country whose legal time it keeps) go in their own layer, hidden under legal time.
+   */
+  setBorders(lines: { tz: number; other: number; coords: number[] }[], legalPairs: [number, number][]): void {
     this.bordersByZone.clear();
+    const isLegal = (l: { tz: number; other: number }) => legalPairs.some(([a, b]) => (l.tz === a && l.other === b) || (l.tz === b && l.other === a));
     for (const l of lines) {
-      let list = this.bordersByZone.get(l.tz);
-      if (!list) this.bordersByZone.set(l.tz, (list = []));
-      list.push(l.coords);
+      for (const side of [l.tz, l.other]) {
+        let list = this.bordersByZone.get(side);
+        if (!list) this.bordersByZone.set(side, (list = []));
+        list.push(l.coords);
+      }
     }
-    this.borders = new THREE.LineSegments(
-      lineGeometry(lines.map((l) => l.coords), 1.0008),
-      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }),
-    );
+    const material = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
+    this.borders = new THREE.LineSegments(lineGeometry(lines.filter((l) => !isLegal(l)).map((l) => l.coords), 1.0008), material);
+    this.legalBorders = new THREE.LineSegments(lineGeometry(lines.filter(isLegal).map((l) => l.coords), 1.0008), material);
+    this.borders.add(this.legalBorders);
     this.scene.add(this.borders);
+    this.dirty = true;
+  }
+
+  /** Under legal time, the borders between a territory and its country's zone are not drawn. */
+  setLegalTime(legal: boolean): void {
+    if (this.legalBorders) this.legalBorders.visible = !legal;
     this.dirty = true;
   }
 

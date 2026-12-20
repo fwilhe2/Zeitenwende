@@ -28,6 +28,8 @@ It runs locally in the browser. It is not hosted anywhere.
   Also sunrise, solar noon, sunset, day length, twilight, moonrise/moonset and moon phase.
 - **Compare** (pin up to six places): a table, plus a chart of sunrise, solar noon and sunset over the whole
   year on each place's clock. Presets: Spain ↔ Poland, Germany, China (one zone, 60° wide), Argentina.
+- **Crimea is Ukraine**: it is shown on Ukraine's legal time (Kyiv), and its places are listed under Ukraine. The tz database's
+  Europe/Simferopol records the Moscow time that clocks there have run on since the 2014 occupation; that can be shown instead (Layers).
 - **What if**: no daylight saving time anywhere, or any zone on another offset (e.g. Spain on UTC).
 - **Time**: date and time sliders, play at real time up to a week per second ("same time" modes step whole days,
   so the terminator turns with the seasons instead of spinning). Keys: space plays/pauses, ←/→ steps 15 min, with Shift one day.

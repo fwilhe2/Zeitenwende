@@ -39,15 +39,36 @@ export interface WhatIf {
   noDst: boolean;
   /** Fixed offset in minutes for a zone, replacing its real rules. */
   overrides: Map<string, number>;
+  /** Use the legal time of the country a territory belongs to where it differs from the clocks in use (see LEGAL_TIME). */
+  legalTime: boolean;
 }
 
-export const realWorld = (): WhatIf => ({ noDst: false, overrides: new Map() });
+export const realWorld = (): WhatIf => ({ noDst: false, overrides: new Map(), legalTime: true });
+
+/**
+ * Territories whose clocks, as the tz database records them, differ from the legal time of the
+ * country they belong to. Crimea is Ukraine: by Ukrainian law it keeps Kyiv time (EET/EEST). Since
+ * the Russian occupation in 2014 the clocks there run on Moscow time, which is what the tz
+ * database's Europe/Simferopol records; it describes clock practice and takes no side on borders.
+ */
+export const LEGAL_TIME: Record<string, { rules: string; note: string }> = {
+  "Europe/Simferopol": {
+    rules: "Europe/Kyiv",
+    note: "Crimea is Ukraine and keeps Kyiv time by Ukrainian law. Since the Russian occupation in 2014, clocks there run on Moscow time (UTC+3, no daylight saving time).",
+  },
+};
+
+/** The zone whose rules give `tz`'s time under these what-ifs. */
+export function rulesFor(tz: string, whatIf: WhatIf): string {
+  return whatIf.legalTime ? (LEGAL_TIME[tz]?.rules ?? tz) : tz;
+}
 
 export function offsetMinutes(tz: string, ms: number, whatIf: WhatIf): number {
   const o = whatIf.overrides.get(tz);
   if (o !== undefined) return o;
-  if (whatIf.noDst) return standardOffsetMinutes(tz, new Date(ms).getUTCFullYear());
-  return realOffsetMinutes(tz, ms);
+  const rules = rulesFor(tz, whatIf);
+  if (whatIf.noDst) return standardOffsetMinutes(rules, new Date(ms).getUTCFullYear());
+  return realOffsetMinutes(rules, ms);
 }
 
 /** "HH:MM" of an instant on a clock running at `offsetMin` from UTC. */
