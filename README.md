@@ -116,6 +116,26 @@ npm run media     # renders the README's pictures into docs/media/ (needs npm ru
   grid are drawn in the same shader. Renders only when something changes.
 - Dependencies: `three` at runtime. Development: TypeScript, Vite, Node types, `playwright-core` (tests and screenshots), and ffmpeg (a system tool, only for `npm run media`).
 
+## There is no "winter time"
+
+People talk about "winter time" and "summer time" (Winterzeit and Sommerzeit, wintertijd and zomertijd) as if they were two equal
+settings of the clock. They are not. In Central Europe there is one time, **CET (UTC+1)**, and one deviation from it, **CEST (UTC+2)**.
+
+- **The law says so.** In Germany, § 4 of the Einheiten- und Zeitgesetz makes Central European Time the legal time. Summer time is the legal
+  time only "for the period of its introduction". § 5 allows the government to introduce it, for a period between 1 March and 31 October,
+  and the Sommerzeitverordnung has done so since 2002, "for an indefinite period". The law knows Central European Time and Central
+  European Summer Time, and the EU directive (2000/84/EC) regulates only the "summer-time period".
+- **The names say so.** The tz database calls it CET and CEST: the S is for summer. There is no CEWT.
+- **The sun says so.** CET is the mean solar time of 15°E, a real meridian through Görlitz. CEST is the sun time of 30°E, the meridian of
+  St. Petersburg, Kyiv and Istanbul. Neither fits Amsterdam or Madrid, but CET fits the middle of the zone, from 7.5°E to 22.5°E,
+  while CEST fits only its eastern edge (Białystok, 23°E, is 29 minutes off on CEST).
+- **The calendar hides it.** The deviation is the clock most of the year: in 2026, summer time runs from 29 March to 25 October, 210 of
+  365 days (57.5 %). So "normal" feels like the exception, and that is how permanent summer time comes to sound like keeping things as they are.
+
+"Winter time" is standard time, the clock without the extra hour, and calling it "normal time" (normale tijd, Normalzeit) keeps that
+clear. "Choosing between summer and winter time" really means choosing whether to keep the deviation. In this app:
+*Daylight saving* under What if, set to *never* or *all year*, with *Hours off the sun* to see the difference.
+
 ## Show notes
 
 **[Zondag met Lubach: "Wintertijd"](https://www.youtube.com/watch?v=PCA_VyXCPok)** (VPRO, October 2018, Dutch, 16 min):
