@@ -9,7 +9,8 @@ presets, what-ifs, moon, URL state, screenshots. See README.md. Changes from the
 - NASA Visible Earth is offline, so Blue Marble comes from the Internet Archive's copies (checksums pinned). Black Marble comes from NASA directly.
 - Borders are only drawn where two land zones meet. Ocean-zone edges follow territorial waters and looked like a second coastline.
 - Rise/set times use sampling plus bisection instead of the NOAA closed form, which handles polar day and night with the same code.
-- Known gaps: the camera is three's OrbitControls (it rotates around the centre, not "grab the ground"); the zone map is ~5 km/pixel,
+- Camera: own controls (src/controls.ts): grab-the-ground dragging, zoom to the pointer, inertia, pinch, double-click. No tilt yet.
+- Known gaps: the zone map is ~5 km/pixel,
   so towns on a border river can fall on the wrong side (places can carry an explicit tz); `Asia/Urumqi` follows tzdata's
   UTC+6, not official Beijing time.
 

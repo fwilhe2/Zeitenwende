@@ -4,23 +4,11 @@
 // Frame: Earth is fixed, y = north, lon 0° at +x, lon 90°E at −z (three's SphereGeometry
 // with u = (lon + 180) / 360). The Sun and the Moon move around it.
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { aim, GlobeControls } from "./controls.ts";
+import { latLonToVector, vectorToLatLon } from "./geo.ts";
 import type { ZoneMap } from "./zones.ts";
 
-const RAD = Math.PI / 180;
-
-export function latLonToVector(lat: number, lon: number, r = 1): THREE.Vector3 {
-  return new THREE.Vector3(
-    r * Math.cos(lat * RAD) * Math.cos(lon * RAD),
-    r * Math.sin(lat * RAD),
-    -r * Math.cos(lat * RAD) * Math.sin(lon * RAD),
-  );
-}
-
-export function vectorToLatLon(v: THREE.Vector3): { lat: number; lon: number } {
-  const n = v.clone().normalize();
-  return { lat: Math.asin(n.y) / RAD, lon: Math.atan2(-n.z, n.x) / RAD };
-}
+export { latLonToVector, vectorToLatLon };
 
 export const Overlay = { None: 0, SolarDeviation: 1, Offsets: 2 } as const;
 export type Overlay = (typeof Overlay)[keyof typeof Overlay];
@@ -200,7 +188,7 @@ export class Globe {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  readonly controls: OrbitControls;
+  readonly controls: GlobeControls;
   readonly earth: THREE.Mesh;
   private readonly material: THREE.ShaderMaterial;
   private readonly atmosphere: THREE.ShaderMaterial;
@@ -229,13 +217,7 @@ export class Globe {
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.001, 1000);
     this.camera.position.copy(latLonToVector(45, 10, 3.4));
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.12;
-    this.controls.enablePan = false;
-    this.controls.minDistance = 1.08;
-    this.controls.maxDistance = 12;
-    this.controls.zoomSpeed = 1.2;
+    this.controls = new GlobeControls(this.camera, this.renderer.domElement);
     this.controls.addEventListener("change", () => (this.dirty = true));
 
     this.blank = new THREE.DataTexture(new Uint8Array([20, 30, 50, 255]), 1, 1);
@@ -322,12 +304,9 @@ export class Globe {
 
   /** Call every animation frame; renders only when something changed. Returns whether it rendered. */
   frame(): boolean {
-    // Drag speed follows the distance to the surface, so the ground moves with the pointer.
-    const altitude = this.camera.position.length() - 1;
-    this.controls.rotateSpeed = Math.min(1, 0.25 + altitude * 0.35);
-    this.controls.zoomSpeed = altitude < 0.3 ? 0.6 : 1.2;
     this.controls.update();
     if (!this.dirty) return false;
+    const altitude = this.camera.position.length() - 1;
     this.marker.scale.setScalar(Math.max(0.05, Math.min(1, altitude * 0.8)));
     // Depth range from the surface to just past the far side (and the Sun's glow), for depth precision.
     const near = Math.max(0.0005, altitude * 0.5);
@@ -489,6 +468,7 @@ export class Globe {
 
   /** Smoothly turn the camera to look down at (lat, lon), optionally at a new distance. */
   flyTo(lat: number, lon: number, distance = this.camera.position.length()): void {
+    this.controls.stop();
     const from = this.camera.position.clone();
     const to = latLonToVector(lat, lon, distance);
     const start = performance.now();
@@ -499,7 +479,7 @@ export class Globe {
       const dir = from.clone().normalize().lerp(to.clone().normalize(), e).normalize();
       const len = from.length() + (to.length() - from.length()) * e;
       this.camera.position.copy(dir.multiplyScalar(len));
-      this.camera.lookAt(0, 0, 0);
+      aim(this.camera);
       this.dirty = true;
       if (t < 1) requestAnimationFrame(step);
     };

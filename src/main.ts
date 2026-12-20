@@ -1,5 +1,7 @@
 import { DAY, HOUR, MINUTE, moon, moonAltitude, moonDay, sun, sunAltitude, sunDay, type SunDay, type MoonDay } from "./astro.ts";
 import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./chart.ts";
+import { aim } from "./controls.ts";
+import { latLonToVector } from "./geo.ts";
 import { Globe, Overlay } from "./globe.ts";
 import { distanceKm, findPlace, nearestPlace, parsePlaces, searchPlaces, type Place, type PlacesFile } from "./places.ts";
 import { formatDuration, formatOffset, hhmm, localDayStart, offsetMinutes, realWorld, standardOffsetMinutes, type WhatIf } from "./tz.ts";
@@ -735,11 +737,8 @@ async function start(): Promise<void> {
   const view = readHash();
   if (view.cam) {
     const [lat, lon, r] = view.cam;
-    globe.camera.position.set(
-      r * Math.cos((lat * Math.PI) / 180) * Math.cos((lon * Math.PI) / 180),
-      r * Math.sin((lat * Math.PI) / 180),
-      -r * Math.cos((lat * Math.PI) / 180) * Math.sin((lon * Math.PI) / 180),
-    );
+    globe.camera.position.copy(latLonToVector(lat, lon, Math.max(1.03, r)));
+    aim(globe.camera);
   }
   bindControls();
   renderPresets();

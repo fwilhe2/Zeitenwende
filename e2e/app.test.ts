@@ -63,6 +63,68 @@ test("clicking a label selects that place", async () => {
   assert.equal(await page.locator("#inspector .title").textContent(), "Paris");
 });
 
+type Pick = { lat: number; lon: number } | null;
+const pick = (x: number, y: number) => page.evaluate(([px, py]) =>
+  (window as unknown as { app: { globe: { pick(x: number, y: number): Pick } } }).app.globe.pick(px!, py!), [x, y]);
+const near = (a: Pick, b: Pick, tolDeg: number) => !!a && !!b && Math.abs(a.lat - b.lat) < tolDeg && Math.abs(a.lon - b.lon) < tolDeg;
+
+test("the grabbed place stays under the pointer while dragging", async () => {
+  const from = { x: 700, y: 450 }, to = { x: 540, y: 560 };
+  const grabbed = await pick(from.x, from.y);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(from.x + ((to.x - from.x) * i) / 8, from.y + ((to.y - from.y) * i) / 8);
+  const during = await pick(to.x, to.y);
+  await page.waitForTimeout(300); // hold still, then release: no spin
+  await page.mouse.up();
+  assert.ok(near(grabbed, during, 0.05), `${JSON.stringify(grabbed)} vs ${JSON.stringify(during)}`);
+});
+
+test("the wheel zooms toward the pointer", async () => {
+  const at = { x: 900, y: 380 };
+  const before = await pick(at.x, at.y);
+  const r0 = Math.hypot(...(await camera()));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(300);
+  const r1 = Math.hypot(...(await camera()));
+  assert.ok(r1 < r0, "closer");
+  assert.ok(near(before, await pick(at.x, at.y), 0.05), "same place under the pointer");
+});
+
+test("a flick keeps the globe turning for a moment", async () => {
+  // Replayed inside the page at 60 Hz: Playwright's own moves are too slow under software WebGL
+  // to look like a flick (a pause before release rightly cancels the spin).
+  await page.evaluate(async () => {
+    const canvas = document.querySelector("#globe canvas")!;
+    const ev = (type: string, x: number) => canvas.dispatchEvent(new PointerEvent(type, {
+      pointerId: 7, clientX: x, clientY: 450, buttons: type === "pointerup" ? 0 : 1, bubbles: true, isPrimary: true, pointerType: "mouse",
+    }));
+    ev("pointerdown", 600);
+    for (let i = 1; i <= 5; i++) {
+      await new Promise((r) => setTimeout(r, 16));
+      ev("pointermove", 600 + i * 40);
+    }
+    ev("pointerup", 800);
+  });
+  // Software WebGL renders only a few frames a second here, so poll generously.
+  const dist = (p: number[], q: number[]) => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+  const released = await camera();
+  let moved = false;
+  for (let i = 0; i < 30 && !moved; i++) {
+    await page.waitForTimeout(100);
+    moved = dist(released, await camera()) > 1e-3;
+  }
+  assert.ok(moved, "still moving after release");
+  let resting = false;
+  for (let i = 0; i < 60 && !resting; i++) {
+    const a = await camera();
+    await page.waitForTimeout(500);
+    resting = dist(a, await camera()) < 1e-5;
+  }
+  assert.ok(resting, "and comes to rest");
+});
+
 test("no errors in the console", () => {
   assert.deepEqual(errors, []);
 });
