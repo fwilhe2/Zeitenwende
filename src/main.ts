@@ -32,6 +32,8 @@ const state = {
   twilight: true,
   ahead: true,
   labels: true,
+  /** Day & night mode: everything else hidden; the layers to restore afterwards. */
+  dayNight: null as null | { overlay: Overlay; grid: boolean; twilight: boolean; ahead: boolean; borders: boolean },
   whatIf: realWorld() as WhatIf,
   whatIfVersion: 0,
   selected: null as Spot | null,
@@ -443,6 +445,10 @@ function updateLabels(): void {
       add(`sunset ${when}`, lat, lines.set, `terminator${k ? " ahead" : ""}`, null, "", true);
     }
   }
+  if (state.dayNight) {
+    const sn = sun(t);
+    add("☀ sun overhead", sn.declination, sn.subsolarLon, "sun", null, "", true);
+  }
   for (const p of state.pins) add(p.name, p.lat, p.lon, "pinned big", p, hhmm(t, offsetOf(p.tz, t)), true);
   const s = state.selected;
   if (s && !state.pins.includes(s)) add(s.name, s.lat, s.lon, "pinned big", s, hhmm(t, offsetOf(s.tz, t)), true);
@@ -521,6 +527,7 @@ function writeHash(): void {
   if (state.selected) q.set("sel", spot(state.selected));
   if (state.pins.length) q.set("pins", state.pins.map(spot).join("|"));
   q.set("ov", String(state.overlay));
+  if (state.dayNight) q.set("mode", "daynight");
   if (!state.eot) q.set("eot", "0");
   if (state.whatIf.noDst) q.set("nodst", "1");
   if (!state.whatIf.legalTime) q.set("crimea", "clocks");
@@ -528,6 +535,7 @@ function writeHash(): void {
   history.replaceState(null, "", `#${q.toString()}`);
 }
 
+let wantDayNight = false;
 function readHash(): { cam?: number[] } {
   const q = new URLSearchParams(location.hash.slice(1));
   const parseSpot = (s: string): Spot | null => {
@@ -545,6 +553,7 @@ function readHash(): { cam?: number[] } {
   if (q.get("eot") === "0") state.eot = false;
   if (q.get("nodst") === "1") state.whatIf.noDst = true;
   if (q.get("crimea") === "clocks") state.whatIf.legalTime = false;
+  wantDayNight = q.get("mode") === "daynight";
   for (const kv of (q.get("whatif") ?? "").split("|").filter(Boolean)) {
     const [tz, m] = kv.split("=");
     if (tz && m !== undefined && !Number.isNaN(Number(m))) state.whatIf.overrides.set(tz, Number(m));
@@ -593,7 +602,11 @@ function renderPresets(): void {
 
 function renderLegend(): void {
   const el = $("legend");
-  if (state.overlay === Overlay.SolarDeviation) {
+  if (state.dayNight) {
+    const band = (c: string, t: string) => `<div class="band"><span style="background:${c}"></span>${t}</div>`;
+    el.innerHTML = band("#d9d2b8", "Day: the sun is up") + band("#7f7c74", "Civil twilight (sun 0–6° below)")
+      + band("#4b4f5e", "Nautical twilight (6–12°)") + band("#2c3142", "Astronomical twilight (12–18°)") + band("#14182a", "Night");
+  } else if (state.overlay === Overlay.SolarDeviation) {
     el.innerHTML = `<div class="legend-bar" style="background:linear-gradient(90deg,#2b6bd9,#f5f2eb,#d9382b)"></div>
       <div class="legend-scale"><span>−3 h</span><span>0</span><span>+3 h</span></div>
       <div class="legend-note">Red: clock ahead of the sun (solar noon after 12:00). Blue: behind. Contours every 30 min.</div>`;
@@ -605,20 +618,49 @@ function renderLegend(): void {
 }
 
 function applyOptions(): void {
-  globe.setOptions({ overlay: state.overlay, overlayAlpha: state.alpha, useEot: state.eot, grid: state.grid, twilight: state.twilight, borders: state.borders, ahead: state.ahead });
+  globe.setOptions({
+    overlay: state.overlay, overlayAlpha: state.alpha, useEot: state.eot, grid: state.grid, twilight: state.twilight,
+    borders: state.borders, ahead: state.ahead, simpleLight: state.dayNight !== null,
+  });
   renderLegend();
+  syncLayerInputs();
   labelsDirty = true;
+}
+
+function syncLayerInputs(): void {
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="overlay"]')) r.checked = Number(r.value) === state.overlay;
+  $<HTMLInputElement>("grid").checked = state.grid;
+  $<HTMLInputElement>("twilight").checked = state.twilight;
+  $<HTMLInputElement>("ahead").checked = state.ahead;
+  $<HTMLInputElement>("borders").checked = state.borders;
+  const b = $("daynight");
+  b.setAttribute("aria-pressed", String(state.dayNight !== null));
+  b.classList.toggle("on", state.dayNight !== null);
+}
+
+/** Switch the plain day & night view on or off; switching off restores the layers from before. */
+function setDayNight(on: boolean): void {
+  if (on === (state.dayNight !== null)) return;
+  if (on) {
+    state.dayNight = { overlay: state.overlay, grid: state.grid, twilight: state.twilight, ahead: state.ahead, borders: state.borders };
+    Object.assign(state, { overlay: Overlay.None, grid: false, twilight: false, ahead: false, borders: false });
+  } else {
+    Object.assign(state, state.dayNight);
+    state.dayNight = null;
+  }
+  applyOptions();
+  scheduleHash();
 }
 
 function bindControls(): void {
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="overlay"]')) {
     r.checked = Number(r.value) === state.overlay;
-    r.onchange = () => { state.overlay = Number(r.value) as Overlay; applyOptions(); scheduleHash(); };
+    r.onchange = () => { state.dayNight = null; state.overlay = Number(r.value) as Overlay; applyOptions(); scheduleHash(); };
   }
   const check = (id: string, get: () => boolean, set: (v: boolean) => void) => {
     const el = $<HTMLInputElement>(id);
     el.checked = get();
-    el.onchange = () => { set(el.checked); applyOptions(); scheduleUi(); scheduleHash(); };
+    el.onchange = () => { state.dayNight = null; set(el.checked); applyOptions(); scheduleUi(); scheduleHash(); };
   };
   check("eot", () => state.eot, (v) => (state.eot = v));
   check("borders", () => state.borders, (v) => (state.borders = v));
@@ -660,6 +702,7 @@ function bindControls(): void {
     syncTimeInputs();
   };
   $("now").onclick = () => setTime(Date.now());
+  $("daynight").onclick = () => setDayNight(state.dayNight === null);
   const localTime = $<HTMLInputElement>("local-time");
   localTime.onchange = () => setTime(timeOnClock(state.time, localClockOffset(), localTime.value));
   for (const b of document.querySelectorAll<HTMLButtonElement>(".quick [data-date]")) {
@@ -782,6 +825,7 @@ async function start(): Promise<void> {
   }
   globe.setLegalTime(state.whatIf.legalTime);
   bindControls();
+  if (wantDayNight) setDayNight(true);
   renderPresets();
   renderOverrides();
   applyOptions();

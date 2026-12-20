@@ -165,6 +165,22 @@ test("Crimea is shown as Ukraine, on Kyiv time unless the clocks under occupatio
   await page.selectOption("#crimea", "legal");
 });
 
+test("Day & night hides overlay and lines, and switching it off restores them", async () => {
+  const checked = (sel: string) => page.locator(sel).isChecked();
+  assert.equal(await checked('input[name="overlay"][value="1"]'), true);
+  await page.click("#daynight");
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute("#daynight", "aria-pressed"), "true");
+  assert.equal(await checked('input[name="overlay"][value="0"]'), true);
+  for (const id of ["#grid", "#twilight", "#ahead", "#borders"]) assert.equal(await checked(id), false, id);
+  assert.match((await page.locator("#legend").textContent()) ?? "", /Nautical twilight/);
+  await page.click("#daynight");
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute("#daynight", "aria-pressed"), "false");
+  assert.equal(await checked('input[name="overlay"][value="1"]'), true);
+  for (const id of ["#grid", "#twilight", "#ahead", "#borders"]) assert.equal(await checked(id), true, id);
+});
+
 test("no errors in the console", () => {
   assert.deepEqual(errors, []);
 });

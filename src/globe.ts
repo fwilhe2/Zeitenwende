@@ -51,6 +51,7 @@ uniform float showGrid;
 uniform float showTwilight;
 uniform vec3 sunAhead[3];     // the sun's direction 1, 2 and 3 hours later
 uniform float showAhead;
+uniform float simpleLight;    // 1: plain day & night in clear bands
 
 const float PI = 3.14159265358979;
 
@@ -103,6 +104,20 @@ void main() {
   float lightsK = 1.0 - smoothstep(-0.21, 0.0, s);
   vec3 dark = dayC * 0.025 + moonLit + nightC * vec3(1.15, 1.0, 0.8) * lightsK;
   vec3 col = mix(dark, lit, dayK);
+
+  if (simpleLight > 0.5) {
+    // Day, civil, nautical and astronomical twilight, night: one brightness each, crisp edges.
+    float alt = asin(clamp(s, -1.0, 1.0)) * 180.0 / PI;
+    float w = fwidth(alt) * 0.75;
+    float level = 0.05;                                            // night
+    level = mix(level, 0.11, smoothstep(-18.0 - w, -18.0 + w, alt)); // astronomical twilight
+    level = mix(level, 0.21, smoothstep(-12.0 - w, -12.0 + w, alt)); // nautical twilight
+    level = mix(level, 0.38, smoothstep(-6.0 - w, -6.0 + w, alt));   // civil twilight
+    level = mix(level, 1.00, smoothstep(-0.833 - w, -0.833 + w, alt)); // day: the sun is up
+    vec3 nightTint = lin(vec3(0.55, 0.65, 1.0));
+    vec3 tint = mix(nightTint, vec3(1.0), smoothstep(0.3, 1.0, level));
+    col = dayC * level * tint * 1.05 + nightC * vec3(1.15, 1.0, 0.8) * (1.0 - smoothstep(0.07, 0.5, level)) * 0.9;
+  }
 
   if (overlay > 0) {
     ivec2 size = textureSize(zoneIds, 0);
@@ -196,6 +211,8 @@ export interface GlobeOptions {
   borders: boolean;
   /** Dashed sunrise/sunset lines 1, 2 and 3 hours ahead. */
   ahead: boolean;
+  /** Plain day & night in clear bands of light. */
+  simpleLight: boolean;
 }
 
 export class Globe {
@@ -267,6 +284,7 @@ export class Globe {
         showTwilight: { value: 1 },
         sunAhead: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
         showAhead: { value: 1 },
+        simpleLight: { value: 0 },
       },
     });
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), this.material);
@@ -456,6 +474,7 @@ export class Globe {
     u["showGrid"]!.value = o.grid ? 1 : 0;
     u["showTwilight"]!.value = o.twilight ? 1 : 0;
     u["showAhead"]!.value = o.ahead ? 1 : 0;
+    u["simpleLight"]!.value = o.simpleLight ? 1 : 0;
     if (this.borders) this.borders.visible = o.borders;
     this.dirty = true;
   }
