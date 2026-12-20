@@ -1,4 +1,4 @@
-# Zeitenwende
+# Zeitenwende 🌍
 
 A 3D globe that shows how far clock time is from sun time, anywhere, on any date.
 ("Zeitenwende": a turning point in time, here literally the turning of the clock against the sun.)
