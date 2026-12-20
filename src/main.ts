@@ -3,7 +3,7 @@ import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./char
 import { latLonToVector } from "./geo.ts";
 import { Globe, Overlay } from "./globe.ts";
 import { distanceKm, findPlace, nearestPlace, parsePlaces, searchPlaces, type Place, type PlacesFile } from "./places.ts";
-import { formatDuration, formatOffset, hhmm, localDayStart, offsetMinutes, realWorld, standardOffsetMinutes, type WhatIf } from "./tz.ts";
+import { formatDuration, formatOffset, hhmm, localDayStart, offsetMinutes, realWorld, standardOffsetMinutes, timeOnClock, type WhatIf } from "./tz.ts";
 import { decodeZonePng, tzAt, type ZoneMap, type ZonesMeta } from "./zones.ts";
 import sources from "../tools/sources.json";
 
@@ -159,6 +159,15 @@ function syncTimeInputs(): void {
   day.max = String(daysInYear(year) - 1);
   day.value = String(Math.floor((state.time - Date.UTC(year, 0, 1)) / DAY));
   $<HTMLInputElement>("time").value = String(Math.floor((((state.time % DAY) + DAY) % DAY) / MINUTE));
+  const local = $<HTMLInputElement>("local-time");
+  if (document.activeElement !== local) local.value = hhmm(state.time, localClockOffset());
+  const s = state.selected;
+  $("local-zone").textContent = s ? `${s.name} (${formatOffset(localClockOffset())})` : "UTC";
+}
+
+/** Offset of the clock the time field edits: the selected place's, or UTC. */
+function localClockOffset(): number {
+  return state.selected ? offsetOf(state.selected.tz, state.time) : 0;
 }
 
 function renderClock(): void {
@@ -390,6 +399,7 @@ function select(s: Spot | null, fly = false): void {
   if (s && fly) globe.flyTo(s.lat, s.lon, Math.min(globe.controls.view.range, 1.2));
   labelsDirty = true;
   renderClock();
+  syncTimeInputs();
   scheduleUi();
   scheduleHash();
 }
@@ -643,6 +653,8 @@ function bindControls(): void {
     syncTimeInputs();
   };
   $("now").onclick = () => setTime(Date.now());
+  const localTime = $<HTMLInputElement>("local-time");
+  localTime.onchange = () => setTime(timeOnClock(state.time, localClockOffset(), localTime.value));
   for (const b of document.querySelectorAll<HTMLButtonElement>(".quick [data-date]")) {
     b.onclick = () => {
       const year = new Date(state.time).getUTCFullYear();

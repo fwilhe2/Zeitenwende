@@ -97,6 +97,8 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
 #timebar #day { flex: 1.2; min-width: 120px; }
 #timebar #time { flex: 1; min-width: 120px; }
+.local-time { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
+.local-time input { background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; }
 #clock { font-variant-numeric: tabular-nums; min-width: 230px; }
 #clock b { font-weight: 650; }
 #clock span { color: var(--muted); }

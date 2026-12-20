@@ -152,6 +152,11 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     this.dispatchEvent({ type: "change" });
   }
 
+  /** Whether a flick is still turning the globe. */
+  get spinning(): boolean {
+    return this.spin !== null;
+  }
+
   /** Stop any spin (e.g. when something else moves the camera). */
   stop(): void {
     this.spin = null;

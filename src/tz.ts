@@ -85,3 +85,12 @@ export function localDayStart(ms: number, offsetAt: (ms: number) => number): num
   const noonOff = offsetAt(midnightLocal + DAY / 2 - off * MINUTE);
   return midnightLocal - noonOff * MINUTE;
 }
+
+/** Move to `hh:mm` on the local clock, same local date. */
+export function timeOnClock(ms: number, offsetMin: number, hhmmValue: string): number {
+  const [h, m] = hhmmValue.split(":").map(Number);
+  if (h === undefined || m === undefined || Number.isNaN(h) || Number.isNaN(m)) return ms;
+  const local = ms + offsetMin * MINUTE;
+  const minutesNow = Math.floor((((local % DAY) + DAY) % DAY) / MINUTE);
+  return ms + (h * 60 + m - minutesNow) * MINUTE - (((local % MINUTE) + MINUTE) % MINUTE);
+}

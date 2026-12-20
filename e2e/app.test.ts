@@ -116,11 +116,11 @@ test("a flick keeps the globe turning for a moment", async () => {
     moved = dist(released, await camera()) > 1e-3;
   }
   assert.ok(moved, "still moving after release");
+  // Frames are rare here, so equal positions prove nothing: ask the controls.
   let resting = false;
-  for (let i = 0; i < 60 && !resting; i++) {
-    const a = await camera();
-    await page.waitForTimeout(500);
-    resting = dist(a, await camera()) < 1e-5;
+  for (let i = 0; i < 120 && !resting; i++) {
+    await page.waitForTimeout(250);
+    resting = await page.evaluate(() => !(window as unknown as { app: { globe: { controls: { spinning: boolean } } } }).app.globe.controls.spinning);
   }
   assert.ok(resting, "and comes to rest");
 });
@@ -136,7 +136,19 @@ test("right-drag tilts the view when close to the ground, and the focus stays pu
   await page.mouse.up({ button: "right" });
   const after = await state();
   assert.ok(after.tilt > 30, `tilt ${after.tilt}`);
-  assert.ok(Math.abs(after.lat - before.lat) < 1e-6 && Math.abs(after.lon - before.lon) < 1e-6, "focus unchanged");
+  assert.ok(Math.abs(after.lat - before.lat) < 1e-6 && Math.abs(after.lon - before.lon) < 1e-6, `focus unchanged: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+});
+
+test("typing a time sets it on the selected place's clock", async () => {
+  await page.fill("#search", "Berlin");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  assert.match((await page.locator("#local-zone").textContent()) ?? "", /^Berlin \(UTC\+1\)$/);
+  await page.fill("#local-time", "18:00");
+  await page.locator("#local-time").dispatchEvent("change");
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator("#inspector .big").textContent(), "18:00");
+  assert.match((await page.locator("#clock").textContent()) ?? "", /UTC 17:00/);
 });
 
 test("no errors in the console", () => {

@@ -46,3 +46,14 @@ test("offsets with DST", () => {
   assert.equal(standardOffsetMinutes("Europe/Madrid", 2026), 60);
   assert.equal(standardOffsetMinutes("Australia/Sydney", 2026), 600);
 });
+
+test("setting a time on a local clock keeps the local date", async () => {
+  const { timeOnClock, hhmm } = await import("./tz.ts");
+  const t = Date.UTC(2026, 11, 21, 23, 30, 15); // 00:30:15 on the 22nd in Berlin (UTC+1)
+  const set = timeOnClock(t, 60, "18:00");
+  assert.equal(hhmm(set, 60), "18:00");
+  assert.equal(new Date(set + 60 * 60_000).getUTCDate(), 22, "still the 22nd in Berlin");
+  assert.equal(new Date(set).getUTCSeconds(), 0);
+  assert.equal(timeOnClock(t, 60, ""), t, "empty input changes nothing");
+  assert.equal(hhmm(timeOnClock(t, -180, "06:45"), -180), "06:45");
+});
