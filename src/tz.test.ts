@@ -23,6 +23,9 @@ test("hours off the sun, rounded: within 30 minutes counts as right", () => {
   assert.equal(hoursOffSun(480, 76), 3, "Kashgar on Beijing time");
   assert.equal(hoursOffSun(-180, -58.4), 1, "Buenos Aires on UTC−3");
   assert.equal(hoursOffSun(0, 7), 0, "−0 is 0");
+  assert.equal(hoursOffSun(60, 7.5), 0, "exactly 30 min ahead still fits");
+  assert.equal(hoursOffSun(0, 7.5), 0, "exactly 30 min behind still fits");
+  assert.equal(hoursOffSun(150, 0), 2, "2 h 30 min ahead rounds down to 2 h");
   assert.equal(hoursOffSun(-600, -150), 0);
   assert.equal(hoursOffSun(-600, -140), -1, "40 min behind");
   assert.equal(hoursOffSun(-720, -150), -2, "behind the sun is negative");

@@ -151,8 +151,9 @@ void main() {
     } else if (overlay == 3) {
       // Whole hours off the mean sun (longitude only, as zones are chosen for the whole year):
       // 0 within ±30 min, then one colour per hour, with a dark edge between bands.
-      float b = offH - lon / 15.0 + 0.5;
-      int k = clamp(int(floor(b)), -2, 4);
+      float dev = offH - lon / 15.0;
+      float b = dev + 0.5;
+      int k = clamp(int(sign(dev) * ceil(abs(dev) - 0.5)), -2, 4);  // as hoursOffSun: exactly 30 min still fits
       ov = lin(hoursOffColor(k));
       contour = linesAt(b, 1.2) * (1.0 - smoothstep(0.3, 1.0, fwidth(b))) * (1.0 - ocean);
     } else {

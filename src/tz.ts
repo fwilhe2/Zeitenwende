@@ -86,10 +86,11 @@ export function sunZoneMinutes(lon: number): number {
 
 /**
  * How many hours a clock at `offsetMin` is off the mean sun at `lon`, rounded to whole hours: 0 if it is
- * within 30 minutes. The Netherlands (5°E) on CEST (UTC+2): 1 h 40 min ahead, so 2.
+ * within 30 minutes (inclusive). The Netherlands (5°E) on CEST (UTC+2): 1 h 40 min ahead, so 2.
  */
 export function hoursOffSun(offsetMin: number, lon: number): number {
-  return Math.round((offsetMin - lon * 4) / 60) || 0;
+  const h = (offsetMin - lon * 4) / 60;
+  return Math.sign(h) * Math.ceil(Math.abs(h) - 0.5) || 0; // exactly 30 min still fits, as sunZoneMinutes agrees on 7.5°E
 }
 
 /** "HH:MM" of an instant on a clock running at `offsetMin` from UTC. */
