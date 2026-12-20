@@ -31,7 +31,8 @@ It runs locally in the browser. It is not hosted anywhere.
 - **Time**: date and time sliders, play at real time up to a week per second ("same time" modes step whole days,
   so the terminator turns with the seasons instead of spinning). Keys: space plays/pauses, ←/→ steps 15 min, with Shift one day.
 - **Moving around**: drag the globe and the place you grabbed stays under the pointer (north stays up), flick it to let it spin
-  out, scroll to zoom toward the pointer, double-click to zoom in on a place, pinch on touch screens.
+  out, scroll to zoom toward the pointer, double-click to zoom in on a place, pinch on touch screens. Close to the ground,
+  right-drag (or Ctrl/Shift+drag) up to tilt the view toward the horizon.
 - The URL keeps the view, time, selection, pins and what-ifs, so a link reproduces the view.
 
 ## Run
@@ -64,9 +65,9 @@ npm run shots     # with `npm run dev` running: clicks through the app and saves
 - `tools/build-data.ts`: rasterises timezone-boundary-builder's polygons into an 8192×4096 zone-id PNG
   (16-bit ids in R and G), keeps borders where two land zones meet, and compacts Natural Earth's places.
   Plain TypeScript with no native tools, including its own zip reader, PNG encoder and scanline rasteriser.
-- `src/controls.ts`: the camera always looks at the Earth's centre. A drag turns it about the centre by the rotation that brings
-  the grabbed point back under the pointer (iterated, since keeping north up removes the roll). Zooming changes the altitude and then
-  does the same for the point under the pointer.
+- `src/controls.ts`: the view is a point on the ground, a range and a tilt (the camera sits south of the point, looking north).
+  A drag turns the whole rig about the Earth's centre by the rotation that brings the grabbed point back under the pointer (iterated,
+  since keeping north ahead removes the roll). Zooming changes the range and then does the same for the point under the pointer.
 - `src/globe.ts`: three.js. One fragment shader looks up the zone id per pixel, then the zone's current offset
   in a small table, and computes `offset − longitude/15 − equation of time`. Day/night, twilight lines and the
   grid are drawn in the same shader. Renders only when something changes.

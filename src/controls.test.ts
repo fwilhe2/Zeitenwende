@@ -1,22 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PerspectiveCamera, Vector2, Vector3 } from "three";
-import { aim, dragTo, intersect, zoomAt } from "./controls.ts";
+import { dragTo, intersect, maxTilt, place, tiltBy, view, zoomAt, type View } from "./controls.ts";
 import { latLonToVector, vectorToLatLon } from "./geo.ts";
 
-function cameraAt(lat: number, lon: number, r: number): PerspectiveCamera {
-  const c = new PerspectiveCamera(40, 1.5, 0.01, 100);
-  c.position.copy(latLonToVector(lat, lon, r));
-  aim(c);
-  return c;
+const RAD = Math.PI / 180;
+
+function rig(lat: number, lon: number, range: number, tilt = 0): { c: PerspectiveCamera; v: View } {
+  const c = new PerspectiveCamera(40, 1.5, 0.001, 100);
+  const v = view(lat, lon, range, tilt);
+  place(c, v);
+  return { c, v };
 }
 
-/** North stays up: the camera's right vector is horizontal (no roll). */
-function assertNorthUp(c: PerspectiveCamera): void {
+/** North ahead, no roll: the camera's right vector is the local east at the focus. */
+function assertNorthAhead(c: PerspectiveCamera, v: View): void {
   const right = new Vector3(1, 0, 0).applyQuaternion(c.quaternion);
-  assert.ok(Math.abs(right.y) < 1e-9, `roll ${right.y}`);
-  const up = new Vector3(0, 1, 0).applyQuaternion(c.quaternion);
-  assert.ok(up.y > 0, "north is up");
+  const up = v.focus.clone().normalize();
+  const east = new Vector3(0, 1, 0).cross(up).normalize();
+  assert.ok(right.distanceTo(east) < 1e-6, `right ${right.toArray()} vs east ${east.toArray()}`);
 }
 
 test("latLon round trip", () => {
@@ -26,50 +28,73 @@ test("latLon round trip", () => {
   }
 });
 
-test("the centre of the view is below the camera", () => {
-  const c = cameraAt(48, 11, 2.5);
-  const hit = vectorToLatLon(intersect(c, new Vector2(0, 0))!);
-  assert.ok(Math.abs(hit.lat - 48) < 1e-6 && Math.abs(hit.lon - 11) < 1e-6);
+test("the focus is in the centre of the view, tilted or not", () => {
+  for (const tilt of [0, 30, 60]) {
+    const { c } = rig(48, 11, 0.06, tilt);
+    const hit = vectorToLatLon(intersect(c, new Vector2(0, 0))!);
+    assert.ok(Math.abs(hit.lat - 48) < 1e-6 && Math.abs(hit.lon - 11) < 1e-6, `tilt ${tilt}`);
+  }
 });
 
-test("dragging keeps the grabbed point under the pointer, north up", () => {
-  const cases: [number, number, number, [number, number], [number, number]][] = [
-    [48, 11, 2.5, [0.1, 0.1], [0.5, -0.3]],
-    [10, -60, 1.5, [-0.4, 0.2], [0.3, 0.1]],
-    [-40, 150, 4, [0, 0], [-0.2, -0.25]],
-    [60, 0, 1.2, [0.2, -0.5], [-0.6, -0.2]],
+test("tilted, the camera sits south of the focus, looking north", () => {
+  const { c } = rig(48, 11, 0.06, 45);
+  const below = vectorToLatLon(c.position);
+  assert.ok(below.lat < 48);
+  assert.ok(Math.abs(below.lon - 11) < 1e-6);
+});
+
+test("dragging keeps the grabbed point under the pointer, north ahead", () => {
+  const cases: [number, number, number, number, [number, number], [number, number]][] = [
+    [48, 11, 1.5, 0, [0.1, 0.1], [0.5, -0.3]],
+    [10, -60, 0.5, 0, [-0.4, 0.2], [0.3, 0.1]],
+    [-40, 150, 3, 0, [0, 0], [-0.2, -0.25]],
+    [60, 0, 0.2, 0, [0.2, -0.5], [-0.6, -0.2]],
+    [52, 13, 0.05, 50, [0.1, -0.3], [-0.3, -0.5]],
+    [40, -4, 0.08, 30, [0.3, 0], [-0.2, 0.2]],
   ];
-  for (const [lat, lon, r, from, to] of cases) {
-    const c = cameraAt(lat, lon, r);
+  for (const [lat, lon, range, tilt, from, to] of cases) {
+    const { c, v } = rig(lat, lon, range, tilt);
     const grabbed = intersect(c, new Vector2(...from))!;
-    assert.ok(dragTo(c, new Vector2(...to), grabbed));
+    assert.ok(dragTo(c, v, new Vector2(...to), grabbed));
     const now = intersect(c, new Vector2(...to))!;
-    assert.ok(now.distanceTo(grabbed) < 1e-5, `${now.distanceTo(grabbed)} off`);
-    assert.ok(Math.abs(c.position.length() - r) < 1e-9, "distance unchanged");
-    assertNorthUp(c);
+    assert.ok(now.distanceTo(grabbed) < 1e-5, `${now.distanceTo(grabbed)} off (case ${lat},${lon})`);
+    assert.ok(Math.abs(v.range - range) < 1e-12, "range unchanged");
+    assertNorthAhead(c, v);
   }
 });
 
 test("a drag off the globe reports a miss", () => {
-  const c = cameraAt(0, 0, 3);
-  assert.equal(dragTo(c, new Vector2(0.99, 0.99), latLonToVector(0, 0)), false);
+  const { c, v } = rig(0, 0, 2);
+  assert.equal(dragTo(c, v, new Vector2(0.99, 0.99), latLonToVector(0, 0)), false);
 });
 
-test("zooming keeps the point under the pointer and clamps the altitude", () => {
-  const c = cameraAt(45, 5, 3);
+test("zooming keeps the point under the pointer and clamps the range", () => {
+  const { c, v } = rig(45, 5, 2);
   const ndc = new Vector2(0.3, 0.2);
   const p = intersect(c, ndc)!;
-  zoomAt(c, ndc, 0.5, 0.03, 11);
-  assert.ok(Math.abs(c.position.length() - 2) < 1e-9);
+  zoomAt(c, v, ndc, 0.5, 0.03, 11);
+  assert.ok(Math.abs(v.range - 1) < 1e-12);
   assert.ok(intersect(c, ndc)!.distanceTo(p) < 1e-5);
-  for (let i = 0; i < 50; i++) zoomAt(c, ndc, 0.5, 0.03, 11);
-  assert.ok(Math.abs(c.position.length() - 1.03) < 1e-9);
-  assertNorthUp(c);
+  for (let i = 0; i < 50; i++) zoomAt(c, v, ndc, 0.5, 0.03, 11);
+  assert.ok(Math.abs(v.range - 0.03) < 1e-12);
+  assertNorthAhead(c, v);
 });
 
-test("the camera never reaches the pole", () => {
-  const c = cameraAt(88, 0, 2);
-  dragTo(c, new Vector2(0, -0.6), latLonToVector(88, 0));
-  assert.ok(vectorToLatLon(c.position).lat <= 89 + 1e-9);
-  assertNorthUp(c);
+test("tilt is limited by the range and drops when zooming out", () => {
+  assert.equal(maxTilt(3), 0);
+  assert.ok(Math.abs(maxTilt(0.05) - 70 * RAD) < 1e-12);
+  const { c, v } = rig(50, 10, 0.05);
+  tiltBy(c, v, 2);
+  assert.ok(Math.abs(v.tilt - 70 * RAD) < 1e-12);
+  zoomAt(c, v, new Vector2(0, 0), 4, 0.03, 11);
+  assert.ok(v.tilt <= maxTilt(v.range) + 1e-12);
+  zoomAt(c, v, new Vector2(0, 0), 10, 0.03, 11);
+  assert.equal(v.tilt, 0);
+});
+
+test("the focus never reaches the pole", () => {
+  const { c, v } = rig(88, 0, 1);
+  dragTo(c, v, new Vector2(0, -0.6), latLonToVector(88, 0));
+  assert.ok(vectorToLatLon(v.focus).lat <= 89 + 1e-9);
+  assertNorthAhead(c, v);
 });

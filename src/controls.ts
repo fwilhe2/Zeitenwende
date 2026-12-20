@@ -1,10 +1,58 @@
 // Camera controls that feel like a map globe: the point you grab stays under the pointer, the
-// wheel zooms toward the pointer, a flick keeps spinning and slows down, north stays up.
-// The camera always looks at the Earth's centre; its state is just its position.
+// wheel zooms toward the pointer, a flick keeps spinning and slows down, and close to the ground
+// the view can tilt toward the horizon (right-drag or Ctrl+drag). North is always ahead/up.
+//
+// The camera's state is a View: the point on the ground it looks at (the focus), its distance
+// from it (range) and the tilt away from straight down. Everything else follows from that.
 import { EventDispatcher, Quaternion, Ray, Sphere, Vector2, Vector3, type PerspectiveCamera } from "three";
+import { latLonToVector, vectorToLatLon } from "./geo.ts";
 
 const EARTH = new Sphere(new Vector3(), 1);
-const MAX_LAT = 89; // keeps lookAt away from the poles' singularity
+const MAX_LAT = 89; // keeps the local north frame away from the poles' singularity
+const RAD = Math.PI / 180;
+
+export interface View {
+  /** Unit vector of the point looked at. */
+  focus: Vector3;
+  /** Distance from the camera to the focus, in Earth radii. */
+  range: number;
+  /** Radians away from looking straight down; the camera sits south of the focus, looking north. */
+  tilt: number;
+}
+
+export function view(lat: number, lon: number, range: number, tiltDeg = 0): View {
+  return { focus: latLonToVector(lat, lon), range, tilt: tiltDeg * RAD };
+}
+
+/** The most tilt allowed at a range: none from far away, up to 70° near the ground. */
+export function maxTilt(range: number): number {
+  const t = (Math.log(0.8) - Math.log(range)) / (Math.log(0.8) - Math.log(0.05));
+  return 70 * RAD * Math.max(0, Math.min(1, t));
+}
+
+/** Local frame at a unit vector: up, and north along the surface. */
+function frame(focus: Vector3): { up: Vector3; north: Vector3 } {
+  const up = focus.clone().normalize();
+  const east = new Vector3(0, 1, 0).cross(up).normalize();
+  return { up, north: up.clone().cross(east) };
+}
+
+function clampFocus(v: View): void {
+  const { lat, lon } = vectorToLatLon(v.focus);
+  if (Math.abs(lat) > MAX_LAT) v.focus.copy(latLonToVector(Math.sign(lat) * MAX_LAT, lon));
+  else v.focus.normalize();
+}
+
+/** Put the camera where the view says. */
+export function place(camera: PerspectiveCamera, v: View): void {
+  clampFocus(v);
+  const { up, north } = frame(v.focus);
+  const toCamera = up.clone().multiplyScalar(Math.cos(v.tilt)).addScaledVector(north, -Math.sin(v.tilt));
+  camera.position.copy(v.focus).addScaledVector(toCamera, v.range);
+  camera.up.copy(up).multiplyScalar(Math.sin(v.tilt)).addScaledVector(north, Math.cos(v.tilt));
+  camera.lookAt(v.focus);
+  camera.updateMatrixWorld();
+}
 
 /** Where the ray through normalized device coordinates `ndc` meets the globe, or null. */
 export function intersect(camera: PerspectiveCamera, ndc: Vector2): Vector3 | null {
@@ -14,75 +62,70 @@ export function intersect(camera: PerspectiveCamera, ndc: Vector2): Vector3 | nu
   return new Ray(origin, dir).intersectSphere(EARTH, new Vector3());
 }
 
-/** Point the camera at the centre with north up, keeping its latitude off the poles. */
-export function aim(camera: PerspectiveCamera): void {
-  const r = camera.position.length();
-  const lat = Math.asin(camera.position.y / r);
-  const max = (MAX_LAT * Math.PI) / 180;
-  if (Math.abs(lat) > max) {
-    const flat = Math.hypot(camera.position.x, camera.position.z) || 1e-9;
-    const k = (r * Math.cos(max)) / flat;
-    camera.position.set(camera.position.x * k, Math.sign(lat) * r * Math.sin(max), camera.position.z * k);
-  }
-  camera.up.set(0, 1, 0);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-}
-
 /**
- * Turn the camera about the centre so that the ray through `ndc` hits `target` (a point on the
- * globe), keeping north up. Returns false if the ray misses the globe.
+ * Turn the view about the Earth's centre so that the ray through `ndc` hits `target` (a point
+ * on the globe), keeping north ahead. Returns false if the ray misses the globe.
  */
-export function dragTo(camera: PerspectiveCamera, ndc: Vector2, target: Vector3): boolean {
+export function dragTo(camera: PerspectiveCamera, v: View, ndc: Vector2, target: Vector3): boolean {
   const t = target.clone().normalize();
-  // Each step is exact up to the roll that aim() removes, so this converges fast; cheap anyway.
+  // Rotating the whole rig by the rotation that takes the current hit to the target brings the
+  // target under the pointer, up to the heading that place() restores; iterate. Cheap anyway.
   for (let i = 0; i < 20; i++) {
+    place(camera, v);
     const hit = intersect(camera, ndc);
     if (!hit) return false;
     hit.normalize();
     if (hit.distanceTo(t) < 1e-7) break;
-    // Rotating the camera by the rotation that takes the current hit to the target makes the
-    // world appear to turn the other way, bringing the target under the pointer.
-    const q = new Quaternion().setFromUnitVectors(hit, t);
-    camera.position.applyQuaternion(q);
-    aim(camera);
+    v.focus.applyQuaternion(new Quaternion().setFromUnitVectors(hit, t));
   }
+  place(camera, v);
   return true;
 }
 
-/** Change the altitude by `factor`, keeping the point under `ndc` (if any) where it is. */
-export function zoomAt(camera: PerspectiveCamera, ndc: Vector2, factor: number, minAltitude: number, maxAltitude: number): void {
+/** Change the range by `factor`, keeping the point under `ndc` (if any) where it is. */
+export function zoomAt(camera: PerspectiveCamera, v: View, ndc: Vector2, factor: number, minRange: number, maxRange: number): void {
+  place(camera, v);
   const before = intersect(camera, ndc);
-  const r = camera.position.length();
-  const altitude = Math.min(maxAltitude, Math.max(minAltitude, (r - 1) * factor));
-  camera.position.setLength(1 + altitude);
-  aim(camera);
-  if (before) dragTo(camera, ndc, before);
+  v.range = Math.min(maxRange, Math.max(minRange, v.range * factor));
+  v.tilt = Math.min(v.tilt, maxTilt(v.range));
+  place(camera, v);
+  if (before) dragTo(camera, v, ndc, before);
+}
+
+/** Tilt about the focus, within what the range allows. */
+export function tiltBy(camera: PerspectiveCamera, v: View, radians: number): void {
+  v.tilt = Math.max(0, Math.min(maxTilt(v.range), v.tilt + radians));
+  place(camera, v);
 }
 
 interface Sample { t: number; dir: Vector3 }
 
 export class GlobeControls extends EventDispatcher<{ change: object; start: object; end: object }> {
-  minAltitude = 0.03;
-  maxAltitude = 11;
+  minRange = 0.03;
+  maxRange = 11;
   /** Seconds for a flick's spin to fall to 1/e. */
   inertia = 0.35;
+  /** Radians of tilt per pixel of vertical right-drag. */
+  tiltSpeed = 0.4 * RAD;
   enabled = true;
+  readonly view: View;
 
   private readonly camera: PerspectiveCamera;
   private readonly element: HTMLElement;
   private readonly pointers = new Map<number, Vector2>();
   private grab: Vector3 | null = null;
+  private tilting: { y: number } | null = null;
   private pinch: { distance: number } | null = null;
   private samples: Sample[] = [];
   private spin: { axis: Vector3; speed: number } | null = null; // radians per second
   private lastUpdate = performance.now();
 
-  constructor(camera: PerspectiveCamera, element: HTMLElement) {
+  constructor(camera: PerspectiveCamera, element: HTMLElement, initial: View) {
     super();
     this.camera = camera;
     this.element = element;
-    aim(camera);
+    this.view = initial;
+    place(camera, this.view);
     element.addEventListener("pointerdown", this.onDown);
     element.addEventListener("pointermove", this.onMove);
     element.addEventListener("pointerup", this.onUp);
@@ -96,6 +139,19 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     return this.camera.position.length() - 1;
   }
 
+  /** The view as numbers: focus lat/lon (degrees), range, tilt (degrees). */
+  get state(): { lat: number; lon: number; range: number; tilt: number } {
+    return { ...vectorToLatLon(this.view.focus), range: this.view.range, tilt: this.view.tilt / RAD };
+  }
+
+  set(v: { focus?: Vector3; range?: number; tilt?: number }): void {
+    if (v.focus) this.view.focus.copy(v.focus);
+    if (v.range !== undefined) this.view.range = Math.min(this.maxRange, Math.max(this.minRange, v.range));
+    if (v.tilt !== undefined) this.view.tilt = Math.min(maxTilt(this.view.range), Math.max(0, v.tilt));
+    place(this.camera, this.view);
+    this.dispatchEvent({ type: "change" });
+  }
+
   /** Stop any spin (e.g. when something else moves the camera). */
   stop(): void {
     this.spin = null;
@@ -107,9 +163,8 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     const dt = Math.min(0.1, (now - this.lastUpdate) / 1000);
     this.lastUpdate = now;
     if (!this.spin || this.grab || dt <= 0) return false;
-    const angle = this.spin.speed * dt;
-    this.camera.position.applyQuaternion(new Quaternion().setFromAxisAngle(this.spin.axis, angle));
-    aim(this.camera);
+    this.view.focus.applyQuaternion(new Quaternion().setFromAxisAngle(this.spin.axis, this.spin.speed * dt));
+    place(this.camera, this.view);
     this.spin.speed *= Math.exp(-dt / this.inertia);
     if (this.spin.speed < 0.002) this.spin = null;
     this.dispatchEvent({ type: "change" });
@@ -134,7 +189,7 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
 
   private record(): void {
     const t = performance.now();
-    this.samples.push({ t, dir: this.camera.position.clone().normalize() });
+    this.samples.push({ t, dir: this.view.focus.clone() });
     while (this.samples.length > 2 && t - this.samples[0]!.t > 80) this.samples.shift();
   }
 
@@ -148,13 +203,20 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     }
     this.pointers.set(e.pointerId, new Vector2(e.clientX, e.clientY));
     this.stop();
-    this.regrab();
+    if (this.pointers.size === 1 && (e.button === 2 || e.ctrlKey || e.shiftKey)) {
+      this.tilting = { y: e.clientY };
+      this.grab = null;
+    } else {
+      this.tilting = null;
+      this.regrab();
+    }
     this.dispatchEvent({ type: "start" });
   };
 
   /** Grab the point under the pointers' centre (again, when a finger is added or lifted). */
   private regrab(): void {
     const c = this.centre();
+    place(this.camera, this.view);
     this.grab = intersect(this.camera, this.ndc(c.x, c.y));
     this.pinch = this.pointers.size >= 2 ? { distance: this.spread() } : null;
     this.samples = [];
@@ -164,19 +226,24 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
   private readonly onMove = (e: PointerEvent): void => {
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
+    if (this.tilting) {
+      tiltBy(this.camera, this.view, (this.tilting.y - e.clientY) * this.tiltSpeed);
+      this.tilting.y = e.clientY;
+      this.dispatchEvent({ type: "change" });
+      return;
+    }
     const c = this.centre();
     const ndc = this.ndc(c.x, c.y);
     if (this.pinch) {
       const d = this.spread();
-      if (d > 0 && this.pinch.distance > 0) zoomAt(this.camera, ndc, this.pinch.distance / d, this.minAltitude, this.maxAltitude);
+      if (d > 0 && this.pinch.distance > 0) zoomAt(this.camera, this.view, ndc, this.pinch.distance / d, this.minRange, this.maxRange);
       this.pinch.distance = d;
     }
     if (this.grab) {
-      if (!dragTo(this.camera, ndc, this.grab)) {
-        // Pointer left the globe: grab whatever is under it next time it returns.
-        this.grab = null;
-      }
+      // Pointer left the globe: grab whatever is under it when it comes back.
+      if (!dragTo(this.camera, this.view, ndc, this.grab)) this.grab = null;
     } else {
+      place(this.camera, this.view);
       this.grab = intersect(this.camera, ndc);
     }
     this.record();
@@ -186,12 +253,14 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
   private readonly onUp = (e: PointerEvent): void => {
     if (!this.pointers.delete(e.pointerId)) return;
     if (this.pointers.size > 0) { this.regrab(); return; }
+    const wasTilting = this.tilting !== null;
     this.grab = null;
     this.pinch = null;
-    // Spin on with the speed of the last ~80 ms of the drag.
+    this.tilting = null;
+    // Spin on with the speed of the last ~80 ms of the drag (none if the pointer rested first).
     const first = this.samples[0], last = this.samples[this.samples.length - 1];
     const now = performance.now();
-    if (first && last && last !== first && now - last.t < 60) {
+    if (!wasTilting && first && last && last !== first && now - last.t < 60) {
       const dt = (last.t - first.t) / 1000;
       const angle = first.dir.angleTo(last.dir);
       const axis = new Vector3().crossVectors(first.dir, last.dir);
@@ -208,7 +277,7 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     this.stop();
     const lines = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     const factor = Math.exp(Math.max(-100, Math.min(100, e.deltaY * lines)) * 0.0025);
-    zoomAt(this.camera, this.ndc(e.clientX, e.clientY), factor, this.minAltitude, this.maxAltitude);
+    zoomAt(this.camera, this.view, this.ndc(e.clientX, e.clientY), factor, this.minRange, this.maxRange);
     this.dispatchEvent({ type: "change" });
   };
 
@@ -219,8 +288,8 @@ export class GlobeControls extends EventDispatcher<{ change: object; start: obje
     let done = 0;
     const step = () => {
       const t = Math.min(1, (performance.now() - start) / 300);
-      const target = Math.log(0.45) * t; // zoom in to 45 % of the altitude
-      zoomAt(this.camera, ndc, Math.exp(target - done), this.minAltitude, this.maxAltitude);
+      const target = Math.log(0.45) * t; // zoom in to 45 % of the range
+      zoomAt(this.camera, this.view, ndc, Math.exp(target - done), this.minRange, this.maxRange);
       done = target;
       this.dispatchEvent({ type: "change" });
       if (t < 1) requestAnimationFrame(step);

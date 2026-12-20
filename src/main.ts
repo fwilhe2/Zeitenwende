@@ -1,6 +1,5 @@
 import { DAY, HOUR, MINUTE, moon, moonAltitude, moonDay, sun, sunAltitude, sunDay, type SunDay, type MoonDay } from "./astro.ts";
 import { daysInYear, renderYearChart, yearSeries, type YearSeries } from "./chart.ts";
-import { aim } from "./controls.ts";
 import { latLonToVector } from "./geo.ts";
 import { Globe, Overlay } from "./globe.ts";
 import { distanceKm, findPlace, nearestPlace, parsePlaces, searchPlaces, type Place, type PlacesFile } from "./places.ts";
@@ -270,7 +269,7 @@ function renderInspector(): void {
     ${s.tz === "Asia/Urumqi" ? `<p class="note">Xinjiang: the tz database follows the local "Xinjiang time" (UTC+6); official clocks show Beijing time (UTC+8). Use the what-if to compare.</p>` : ""}
   `;
   $("insp-close").onclick = () => select(null);
-  $("insp-fly").onclick = () => globe.flyTo(s.lat, s.lon, Math.min(globe.camera.position.length(), 1.8));
+  $("insp-fly").onclick = () => globe.flyTo(s.lat, s.lon, Math.min(globe.controls.view.range, 0.8));
   const pin = $<HTMLButtonElement>("insp-pin");
   pin.onclick = () => addPin(s);
   const ov = document.getElementById("insp-override") as HTMLSelectElement | null;
@@ -386,7 +385,7 @@ function select(s: Spot | null, fly = false): void {
   globe.setMarker(s ? s.lat : null, s?.lon ?? 0);
   const id = s && zoneMap && s.tz ? zoneMap.tzids.indexOf(s.tz) + 1 : 0;
   globe.setSelectedZone(id);
-  if (s && fly) globe.flyTo(s.lat, s.lon, Math.min(globe.camera.position.length(), 2.2));
+  if (s && fly) globe.flyTo(s.lat, s.lon, Math.min(globe.controls.view.range, 1.2));
   labelsDirty = true;
   renderClock();
   scheduleUi();
@@ -486,13 +485,11 @@ function scheduleHash(): void {
 }
 
 function writeHash(): void {
-  const c = globe.camera.position;
-  const r = c.length();
-  const lat = (Math.asin(c.y / r) * 180) / Math.PI, lon = (Math.atan2(-c.z, c.x) * 180) / Math.PI;
+  const v = globe.controls.state;
   const spot = (s: Spot) => `${s.name}@${s.lat.toFixed(4)},${s.lon.toFixed(4)}${s.tz ? `@${s.tz}` : ""}`;
   const q = new URLSearchParams();
   q.set("t", new Date(state.time).toISOString().slice(0, 16) + "Z");
-  q.set("cam", `${lat.toFixed(2)},${lon.toFixed(2)},${r.toFixed(3)}`);
+  q.set("cam", `${v.lat.toFixed(3)},${v.lon.toFixed(3)},${v.range.toFixed(4)}${v.tilt > 0.5 ? `,${v.tilt.toFixed(0)}` : ""}`);
   if (state.selected) q.set("sel", spot(state.selected));
   if (state.pins.length) q.set("pins", state.pins.map(spot).join("|"));
   q.set("ov", String(state.overlay));
@@ -502,7 +499,7 @@ function writeHash(): void {
   history.replaceState(null, "", `#${q.toString()}`);
 }
 
-function readHash(): { cam?: [number, number, number] } {
+function readHash(): { cam?: number[] } {
   const q = new URLSearchParams(location.hash.slice(1));
   const parseSpot = (s: string): Spot | null => {
     const [name, ll, tz] = s.split("@");
@@ -529,16 +526,17 @@ function readHash(): { cam?: [number, number, number] } {
   const sel = q.get("sel");
   if (sel) state.selected = parseSpot(sel);
   const cam = q.get("cam")?.split(",").map(Number);
-  return cam && cam.length === 3 && cam.every((v) => !Number.isNaN(v)) ? { cam: cam as [number, number, number] } : {};
+  return cam && (cam.length === 3 || cam.length === 4) && cam.every((v) => !Number.isNaN(v)) ? { cam } : {};
 }
 
 // ---------- presets ----------
 
 const PRESETS: { label: string; places: [string, string][]; view: [number, number, number]; time?: string }[] = [
-  { label: "Spain ↔ Poland", places: [["Vigo", "Spain"], ["Madrid", "Spain"], ["Warsaw", "Poland"], ["Białystok", "Poland"]], view: [47, 8, 2.2] },
-  { label: "Germany", places: [["Aachen", "Germany"], ["Hamburg", "Germany"], ["Berlin", "Germany"], ["Görlitz", "Germany"], ["Amsterdam", "Netherlands"]], view: [51.5, 10, 1.45] },
-  { label: "China, one zone", places: [["Kashgar", "China"], ["Lhasa", "China"], ["Shanghai", "China"]], view: [33, 100, 2.4] },
-  { label: "Argentina", places: [["Buenos Aires", "Argentina"], ["Mendoza", "Argentina"], ["Ushuaia", "Argentina"]], view: [-38, -62, 2.2] },
+  // view: focus lat, lon, range (Earth radii)
+  { label: "Spain ↔ Poland", places: [["Vigo", "Spain"], ["Madrid", "Spain"], ["Warsaw", "Poland"], ["Białystok", "Poland"]], view: [47, 8, 1.2] },
+  { label: "Germany", places: [["Aachen", "Germany"], ["Hamburg", "Germany"], ["Berlin", "Germany"], ["Görlitz", "Germany"], ["Amsterdam", "Netherlands"]], view: [51.5, 10, 0.45] },
+  { label: "China, one zone", places: [["Kashgar", "China"], ["Lhasa", "China"], ["Shanghai", "China"]], view: [33, 100, 1.4] },
+  { label: "Argentina", places: [["Buenos Aires", "Argentina"], ["Mendoza", "Argentina"], ["Ushuaia", "Argentina"]], view: [-38, -62, 1.2] },
 ];
 
 function renderPresets(): void {
@@ -736,9 +734,9 @@ async function start(): Promise<void> {
 
   const view = readHash();
   if (view.cam) {
-    const [lat, lon, r] = view.cam;
-    globe.camera.position.copy(latLonToVector(lat, lon, Math.max(1.03, r)));
-    aim(globe.camera);
+    const [lat = 45, lon = 10, range = 2.4, tilt = 0] = view.cam;
+    globe.controls.set({ focus: latLonToVector(lat, lon), range });
+    globe.controls.set({ tilt: (tilt * Math.PI) / 180 });
   }
   bindControls();
   renderPresets();

@@ -4,7 +4,7 @@
 // Frame: Earth is fixed, y = north, lon 0° at +x, lon 90°E at −z (three's SphereGeometry
 // with u = (lon + 180) / 360). The Sun and the Moon move around it.
 import * as THREE from "three";
-import { aim, GlobeControls } from "./controls.ts";
+import { GlobeControls, view } from "./controls.ts";
 import { latLonToVector, vectorToLatLon } from "./geo.ts";
 import type { ZoneMap } from "./zones.ts";
 
@@ -215,9 +215,8 @@ export class Globe {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.001, 1000);
-    this.camera.position.copy(latLonToVector(45, 10, 3.4));
 
-    this.controls = new GlobeControls(this.camera, this.renderer.domElement);
+    this.controls = new GlobeControls(this.camera, this.renderer.domElement, view(45, 10, 2.4));
     this.controls.addEventListener("change", () => (this.dirty = true));
 
     this.blank = new THREE.DataTexture(new Uint8Array([20, 30, 50, 255]), 1, 1);
@@ -466,21 +465,21 @@ export class Globe {
     return hit ? vectorToLatLon(hit) : null;
   }
 
-  /** Smoothly turn the camera to look down at (lat, lon), optionally at a new distance. */
-  flyTo(lat: number, lon: number, distance = this.camera.position.length()): void {
+  /** Smoothly move the view to look down at (lat, lon), optionally from a new range (Earth radii). */
+  flyTo(lat: number, lon: number, range = this.controls.view.range): void {
     this.controls.stop();
-    const from = this.camera.position.clone();
-    const to = latLonToVector(lat, lon, distance);
+    const from = { focus: this.controls.view.focus.clone(), range: this.controls.view.range, tilt: this.controls.view.tilt };
+    const to = latLonToVector(lat, lon);
     const start = performance.now();
     const ms = 900;
     const step = () => {
       const t = Math.min(1, (performance.now() - start) / ms);
       const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      const dir = from.clone().normalize().lerp(to.clone().normalize(), e).normalize();
-      const len = from.length() + (to.length() - from.length()) * e;
-      this.camera.position.copy(dir.multiplyScalar(len));
-      aim(this.camera);
-      this.dirty = true;
+      this.controls.set({
+        focus: from.focus.clone().lerp(to, e).normalize(),
+        range: Math.exp(Math.log(from.range) + (Math.log(range) - Math.log(from.range)) * e),
+        tilt: from.tilt * (1 - e),
+      });
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

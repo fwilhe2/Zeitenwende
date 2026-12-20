@@ -28,7 +28,7 @@ async function shot(name: string): Promise<void> {
   console.log(`${name}.png`);
 }
 
-await page.goto(`${base}#t=2026-12-21T09:30Z&cam=45,10,3.2`);
+await page.goto(`${base}#t=2026-12-21T09:30Z&cam=45,10,2.2`);
 await page.waitForFunction(() => !document.getElementById("clock")?.textContent?.includes("Loading"), null, { timeout: 60_000 });
 await settle(page, 4000);
 await shot("01-start");

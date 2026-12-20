@@ -21,7 +21,7 @@ before(async () => {
   page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`${url}#t=2026-12-21T11:00Z&cam=50,10,2.0`);
+  await page.goto(`${url}#t=2026-12-21T11:00Z&cam=50,10,1`);
   await page.waitForFunction(() => !document.getElementById("clock")?.textContent?.includes("Loading"), null, { timeout: 60_000 });
   await page.waitForTimeout(1500);
 });
@@ -123,6 +123,20 @@ test("a flick keeps the globe turning for a moment", async () => {
     resting = dist(a, await camera()) < 1e-5;
   }
   assert.ok(resting, "and comes to rest");
+});
+
+test("right-drag tilts the view when close to the ground, and the focus stays put", async () => {
+  type Ctl = { controls: { state: { lat: number; lon: number; range: number; tilt: number }; set(v: { range: number }): void } };
+  const state = () => page.evaluate(() => (window as unknown as { app: { globe: Ctl } }).app.globe.controls.state);
+  await page.evaluate(() => (window as unknown as { app: { globe: Ctl } }).app.globe.controls.set({ range: 0.08 }));
+  const before = await state();
+  await page.mouse.move(700, 600);
+  await page.mouse.down({ button: "right" });
+  for (let i = 1; i <= 6; i++) await page.mouse.move(700, 600 - i * 20);
+  await page.mouse.up({ button: "right" });
+  const after = await state();
+  assert.ok(after.tilt > 30, `tilt ${after.tilt}`);
+  assert.ok(Math.abs(after.lat - before.lat) < 1e-6 && Math.abs(after.lon - before.lon) < 1e-6, "focus unchanged");
 });
 
 test("no errors in the console", () => {
