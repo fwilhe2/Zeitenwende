@@ -11,6 +11,7 @@
     "data": "node tools/build-data.ts",
     "test": "node --test 'tools/**/*.test.ts' 'src/**/*.test.ts'",
     "shots": "node tools/shots.ts shots",
+    "media": "node tools/media.ts",
     "test:e2e": "node --test 'e2e/*.test.ts'"
   },
   "dependencies": {

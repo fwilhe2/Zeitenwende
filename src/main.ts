@@ -110,6 +110,8 @@ function updateZoneOffsets(): void {
 }
 
 let textureMonths = "";
+let dayTextures: Promise<void> = Promise.resolve();
+let nightTexture: Promise<void> = Promise.resolve();
 async function updateDayTextures(): Promise<void> {
   const d = new Date(state.time);
   const year = d.getUTCFullYear();
@@ -154,7 +156,7 @@ function setTime(ms: number, fromSlider = false): void {
   state.time = ms;
   updateSky();
   updateZoneOffsets();
-  updateDayTextures().catch(imageryMissing);
+  dayTextures = updateDayTextures().catch(imageryMissing);
   if (!fromSlider) syncTimeInputs();
   renderClock();
   labelsDirty = true;
@@ -842,7 +844,7 @@ async function start(): Promise<void> {
   setTime(state.time);
   requestAnimationFrame(tick);
 
-  globe.loadTexture(NIGHT_URL, 8192).then((t) => globe.setNightTexture(t), imageryMissing);
+  nightTexture = globe.loadTexture(NIGHT_URL, 8192).then((t) => globe.setNightTexture(t), imageryMissing);
 }
 
 start().catch((e: unknown) => {
@@ -850,5 +852,5 @@ start().catch((e: unknown) => {
   $("clock").textContent = `Failed to load: ${String(e)}. Did you run "npm run data"?`;
 });
 
-// For debugging in the console.
-Object.assign(window, { app: { state, globe, HOUR } });
+// For debugging in the console, and for tools/media.ts.
+Object.assign(window, { app: { state, globe, HOUR, setTime, texturesReady: () => Promise.all([dayTextures, nightTexture]) } });
