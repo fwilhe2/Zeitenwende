@@ -1,0 +1,164 @@
+[
+  {
+    "id": "tbb",
+    "file": "timezones-with-oceans.geojson.zip",
+    "url": "https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026f/timezones-with-oceans.geojson.zip",
+    "title": "timezone-boundary-builder 2026f, timezones-with-oceans (GeoJSON)",
+    "homepage": "https://github.com/evansiroky/timezone-boundary-builder",
+    "license": "ODbL-1.0",
+    "attribution": "Time zone boundaries: timezone-boundary-builder (Evan Siroky), data © OpenStreetMap contributors, ODbL 1.0",
+    "sha256": "838b3c9161e09ee944edb64cc4d9e4d2eb3ad0a3ec3d8d6a1520a5f8f6e21ac9"
+  },
+  {
+    "id": "ne-places",
+    "file": "ne_10m_populated_places_simple-5.1.2.geojson",
+    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson",
+    "title": "Natural Earth 1:10m Populated Places (simple), v5.1.2",
+    "homepage": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/",
+    "license": "public domain (Natural Earth)",
+    "attribution": "Places: Natural Earth (public domain)",
+    "sha256": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f"
+  },
+  {
+    "id": "blackmarble",
+    "file": "BlackMarble_2016_3km.jpg",
+    "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_3km.jpg",
+    "title": "Earth at Night / Black Marble 2016, color, 13500x6750",
+    "homepage": "https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/",
+    "license": "public domain (NASA)",
+    "attribution": "Night lights: NASA Earth Observatory, Black Marble 2016 (Joshua Stevens, Miguel Román, Suomi NPP VIIRS)",
+    "sha256": "230aac448ae68c358be433dd518888cccb3a85ccf66f7b44326441c324ad6725"
+  },
+  {
+    "id": "bluemarble-01",
+    "file": "world.topo.bathy.200401.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7100/world.topo.bathy.200401.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, January 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7100",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "58fed0c9a9594cc7fcd36c8302030e57d4c136b0cc67437d29db7ab8d4d6a08d"
+  },
+  {
+    "id": "bluemarble-02",
+    "file": "world.topo.bathy.200402.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7101/world.topo.bathy.200402.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, February 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7101",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "fda7765d7c8d2e8fb1cebdee7be9fdcd2c01c41c3959a04e13d6113e9c65bfbc"
+  },
+  {
+    "id": "bluemarble-03",
+    "file": "world.topo.bathy.200403.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7102/world.topo.bathy.200403.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, March 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7102",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "64bc97316a63afdd6fde01ff611f20f75f3d2b029fa064eef8fe52e655738447"
+  },
+  {
+    "id": "bluemarble-04",
+    "file": "world.topo.bathy.200404.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7103/world.topo.bathy.200404.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, April 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7103",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "5cbb8c0022f9825b470368010adfc2f01f478c01b8ea72d997230c5ac4431c47"
+  },
+  {
+    "id": "bluemarble-05",
+    "file": "world.topo.bathy.200405.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7104/world.topo.bathy.200405.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, May 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7104",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "f93eff1994f2a95c46b8184f5664ed0355008bc8f3288e8ca819041abcd601b5"
+  },
+  {
+    "id": "bluemarble-06",
+    "file": "world.topo.bathy.200406.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7105/world.topo.bathy.200406.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, June 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7105",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "10f5389b365d7ece89f68a73ce5653fb5692145fde181fc64596d0d87cb89bb8"
+  },
+  {
+    "id": "bluemarble-07",
+    "file": "world.topo.bathy.200407.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7106/world.topo.bathy.200407.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, July 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7106",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "2a6a3ba031cbe3ad9bd1c4f80e82f44787cbb3a9c5449c635f10e50bb217b29f"
+  },
+  {
+    "id": "bluemarble-08",
+    "file": "world.topo.bathy.200408.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7107/world.topo.bathy.200408.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, August 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7107",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "f218fae16d5f5d85a47e85cc1e04051ef7fe7c4b3508381b333d03ccaee01b4d"
+  },
+  {
+    "id": "bluemarble-09",
+    "file": "world.topo.bathy.200409.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7108/world.topo.bathy.200409.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, September 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7108",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "3d4cd1ce0a8cc2279572fe82614773bd3f10fb5ddd7eec3b00c35655ff016023"
+  },
+  {
+    "id": "bluemarble-10",
+    "file": "world.topo.bathy.200410.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7109/world.topo.bathy.200410.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, October 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7109",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "e8ebc889b7d3abb21c126985a517ab0cebf66db3afd57ab64508e72e46a06032"
+  },
+  {
+    "id": "bluemarble-11",
+    "file": "world.topo.bathy.200411.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7110/world.topo.bathy.200411.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, November 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7110",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "fef4d141d53bd60ee73a1e7456cf86ca0907267185b2f37912a7d00378b2334b"
+  },
+  {
+    "id": "bluemarble-12",
+    "file": "world.topo.bathy.200412.3x5400x2700.jpg",
+    "url": "https://archive.org/download/VE-IMG-7111/world.topo.bathy.200412.3x5400x2700.jpg",
+    "original": "NASA Visible Earth (visibleearth.nasa.gov, offline since 2025); this is the Internet Archive's copy of the original file, title and description as on Visible Earth",
+    "title": "Blue Marble Next Generation w/ Topography and Bathymetry, December 2004, 5400x2700",
+    "homepage": "https://archive.org/details/VE-IMG-7111",
+    "license": "public domain (NASA)",
+    "attribution": "Daytime Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stöckli)",
+    "sha256": "64ec69cbfc614b31933f2a6227478349b07cb5b980fd12ad01574ce75f5a44c1"
+  }
+]

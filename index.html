@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zeitenwende: clock time vs. sun time</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232b6bd9'/%3E%3Cpath d='M8 1a7 7 0 0 1 0 14z' fill='%23ffd23f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="globe"></div>
+  <div id="labels"></div>
+
+  <header id="top">
+    <h1>Zeitenwende</h1>
+    <div class="search">
+      <input id="search" type="search" placeholder="Find a place…" autocomplete="off" spellcheck="false" />
+      <ul id="results" hidden></ul>
+    </div>
+    <div id="presets"></div>
+  </header>
+
+  <div id="right">
+  <details id="layers" class="panel" open>
+    <summary><h2>Layers</h2></summary>
+    <fieldset>
+      <label><input type="radio" name="overlay" value="1" checked /> Clock minus sun</label>
+      <label><input type="radio" name="overlay" value="2" /> UTC offsets</label>
+      <label><input type="radio" name="overlay" value="0" /> None</label>
+    </fieldset>
+    <label class="range">Opacity <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.55" /></label>
+    <div id="legend"></div>
+    <label><input id="eot" type="checkbox" checked /> Actual sun (with equation of time)</label>
+    <label><input id="borders" type="checkbox" checked /> Zone borders</label>
+    <label><input id="grid" type="checkbox" checked /> 15° meridians, noon line</label>
+    <label><input id="twilight" type="checkbox" checked /> Sunrise &amp; twilight lines</label>
+    <label><input id="labels-on" type="checkbox" checked /> Place names</label>
+    <h2>What if…</h2>
+    <label><input id="nodst" type="checkbox" /> No daylight saving time anywhere</label>
+    <div id="overrides"></div>
+  </details>
+
+  <section id="compare" class="panel" hidden>
+    <div class="compare-head">
+      <h2>Compare</h2>
+      <button id="compare-clear" class="link">clear</button>
+    </div>
+    <table id="compare-table"></table>
+    <div id="chart"></div>
+    <p class="hint">Solid: sunrise and sunset; dashed: solar noon, on each place's clock. Click the chart to pick a date.</p>
+  </section>
+  </div>
+
+  <div id="left"><aside id="inspector" class="panel" hidden></aside></div>
+
+  <footer id="timebar">
+    <button id="play" title="Play / pause (space)">▶</button>
+    <select id="speed" title="Speed">
+      <option value="1">real time</option>
+      <option value="60">1 min/s</option>
+      <option value="600">10 min/s</option>
+      <option value="3600" selected>1 h/s</option>
+      <option value="day">1 day/s (same time)</option>
+      <option value="week">1 week/s (same time)</option>
+    </select>
+    <input id="date" type="date" />
+    <input id="day" type="range" min="0" max="364" step="1" title="Day of the year" />
+    <input id="time" type="range" min="0" max="1439" step="1" title="Time of day (UTC)" />
+    <div id="clock"></div>
+    <div class="quick">
+      <button data-date="03-20">Mar equinox</button>
+      <button data-date="06-21">Jun solstice</button>
+      <button data-date="09-22">Sep equinox</button>
+      <button data-date="12-21">Dec solstice</button>
+      <button id="now">Now</button>
+    </div>
+  </footer>
+
+  <div id="attribution">
+    Time zones: <a href="https://github.com/evansiroky/timezone-boundary-builder" target="_blank" rel="noopener">timezone-boundary-builder</a>,
+    © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>,
+    <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> ·
+    Imagery: NASA ·
+    Places: Natural Earth ·
+    <button id="about" class="link">About &amp; licenses</button>
+  </div>
+
+  <dialog id="about-dialog"></dialog>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

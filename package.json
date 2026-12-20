@@ -1,0 +1,28 @@
+{
+  "name": "zeitenwende",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "data": "node tools/build-data.ts",
+    "test": "node --test 'tools/**/*.test.ts' 'src/**/*.test.ts'",
+    "shots": "node tools/shots.ts shots"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "0.187.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

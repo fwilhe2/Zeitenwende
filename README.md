@@ -1,0 +1,76 @@
+# Zeitenwende
+
+A 3D globe that shows how far clock time is from sun time, anywhere, on any date.
+("Zeitenwende": a turning point in time, here literally the turning of the clock against the sun.)
+
+Spain and Poland share one time zone, but on 21 December the sun is highest at 13:12 on Madrid's
+clocks and at 11:34 on Warsaw's. Görlitz sits on 15°E, the meridian of Central European Time,
+so its clock matches the sun. Aachen, 9° further west, sees solar noon 36 minutes later. This app makes
+those differences visible and explains each one.
+
+It runs locally in the browser. It is not hosted anywhere.
+
+## What it shows
+
+- **The globe**: NASA's Blue Marble for the season (monthly images, blended), city lights at night, the
+  terminator, and lines for sunrise/sunset and civil, nautical and astronomical twilight, all for the chosen instant.
+- **Clock minus sun** (default overlay): for every point on land, how far the local clock runs ahead of
+  (red) or behind (blue) the actual sun, with contours every 30 minutes. Zones come from OpenStreetMap
+  via timezone-boundary-builder. Offsets, including daylight saving time on the chosen date, come from your
+  browser's tz database.
+- **UTC offsets** overlay: the zone patchwork itself.
+- **Lines**: the ideal 15° zone meridians, the meridian where it is solar noon right now (yellow) and
+  midnight (blue), equator, tropics, polar circles.
+- **Inspector** (click anywhere or search a place): clock time, actual and mean solar time, and *why*
+  they differ, split into distance from the zone's meridian (4 min per degree), daylight saving time, and
+  the equation of time (the sun runs up to 16 min early or 14 min late over the year, the same for everyone).
+  Also sunrise, solar noon, sunset, day length, twilight, moonrise/moonset and moon phase.
+- **Compare** (pin up to six places): a table, plus a chart of sunrise, solar noon and sunset over the whole
+  year on each place's clock. Presets: Spain ↔ Poland, Germany, China (one zone, 60° wide), Argentina.
+- **What if**: no daylight saving time anywhere, or any zone on another offset (e.g. Spain on UTC).
+- **Time**: date and time sliders, play at real time up to a week per second ("same time" modes step whole days,
+  so the terminator turns with the seasons instead of spinning). Keys: space plays/pauses, ←/→ steps 15 min, with Shift one day.
+- The URL keeps the view, time, selection, pins and what-ifs, so a link reproduces the view.
+
+## Run
+
+Needs Node 22.18 or newer (TypeScript runs directly in Node).
+
+```sh
+npm install
+npm run data      # once: downloads ~100 MB of sources into .cache/, checks them, builds public/data
+npm run dev       # http://localhost:5173
+```
+
+The zone and place data are committed, so the app starts without `npm run data`, but it has no
+Earth imagery until that has run (the NASA images are downloaded, not committed).
+
+```sh
+npm test          # astronomy against published tables, zone lookups, offsets, license coverage
+npm run typecheck
+npm run build     # static files in dist/, for any local file server
+npm run shots     # with `npm run dev` running: clicks through the app and saves screenshots to shots/
+```
+
+## How it works
+
+- `src/astro.ts`: Sun (NOAA/Meeus: declination, equation of time, subsolar point) and Moon (main terms of
+  Meeus ch. 47). Rise/set times by sampling altitude every 10 minutes and bisecting, which also handles polar day and night.
+  Tested against published sunrise tables (±2 min) and Meeus' worked example.
+- `src/tz.ts`: UTC offsets from `Intl.DateTimeFormat` (the browser's IANA tz database) plus what-if overrides.
+- `tools/build-data.ts`: rasterises timezone-boundary-builder's polygons into an 8192×4096 zone-id PNG
+  (16-bit ids in R and G), keeps borders where two land zones meet, and compacts Natural Earth's places.
+  Plain TypeScript with no native tools, including its own zip reader, PNG encoder and scanline rasteriser.
+- `src/globe.ts`: three.js. One fragment shader looks up the zone id per pixel, then the zone's current offset
+  in a small table, and computes `offset − longitude/15 − equation of time`. Day/night, twilight lines and the
+  grid are drawn in the same shader. Renders only when something changes.
+- Dependencies: `three` at runtime. Development: TypeScript, Vite, Node types, `playwright-core` (screenshots only).
+
+## Licenses
+
+Code: MIT (`LICENSE`). Data: see [DATA-LICENSES.md](DATA-LICENSES.md). In short:
+
+- Time zone boundaries: timezone-boundary-builder (Evan Siroky), data © OpenStreetMap contributors, **ODbL 1.0**. The derived files in
+  `public/data/zones/` are ODbL too (share-alike), see `public/data/zones/LICENSE.md`.
+- Earth imagery: NASA Blue Marble Next Generation (Reto Stöckli) and Black Marble 2016, public domain.
+- Places: Natural Earth, public domain.
