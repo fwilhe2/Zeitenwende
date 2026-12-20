@@ -42,9 +42,9 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .label.sun::after { background: #ffd23f; }
 #presets { display: flex; gap: 6px; flex-wrap: wrap; }
 
-#left { position: fixed; top: 64px; bottom: 74px; left: 10px; width: 340px; display: flex; flex-direction: column; pointer-events: none; }
+#left { position: fixed; top: 64px; bottom: var(--above-bar, 74px); left: 10px; width: 340px; display: flex; flex-direction: column; pointer-events: none; }
 #left > * { pointer-events: auto; }
-#right { position: fixed; top: 10px; bottom: 74px; right: 10px; width: 520px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+#right { position: fixed; top: 10px; bottom: var(--above-bar, 74px); right: 10px; width: 520px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 #right > * { pointer-events: auto; }
 #layers { width: 270px; flex: none; max-height: 60%; overflow: auto; overflow-x: hidden; }
 #layers select { min-width: 0; max-width: 100%; flex: 1; }

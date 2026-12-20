@@ -187,13 +187,10 @@ function renderClock(): void {
   const utc = hhmm(state.time, 0);
   const d = new Date(state.time);
   const date = d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
-  let html = `<span class="when"><b>${date}</b> · UTC ${utc}</span>`;
+  // The place first: its width changes only with the selection, the date part has a fixed width (no jitter).
   const s = state.selected;
-  if (s) {
-    const off = offsetOf(s.tz, state.time);
-    html += `· <span>${escapeHtml(s.name)}</span> <b>${hhmm(state.time, off)}</b>`;
-  }
-  $("clock").innerHTML = html;
+  const place = s ? `<span>${escapeHtml(s.name)}</span> <b>${hhmm(state.time, offsetOf(s.tz, state.time))}</b> · ` : "";
+  $("clock").innerHTML = `${place}<span class="when"><b>${date}</b> · UTC ${utc}</span>`;
 }
 
 let lastFrame = performance.now();
@@ -685,6 +682,9 @@ function bindControls(): void {
   const nodst = $<HTMLInputElement>("nodst");
   nodst.checked = state.whatIf.noDst;
   nodst.onchange = () => { state.whatIf.noDst = nodst.checked; whatIfChanged(); };
+  // Side panels end above the time bar, however many rows it wraps to.
+  const bar = $("timebar");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--above-bar", `${innerHeight - bar.getBoundingClientRect().top + 8}px`)).observe(bar);
   const opacity = $<HTMLInputElement>("opacity");
   opacity.oninput = () => { state.alpha = Number(opacity.value); applyOptions(); };
 
