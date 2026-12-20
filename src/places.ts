@@ -10,6 +10,8 @@ export interface Place {
   population: number;
   /** Set where the zone map is too coarse to be sure (towns on a border river). */
   tz?: string;
+  /** A story about the place, shown in the inspector, with where it comes from. */
+  note?: { text: string; link: { href: string; label: string } };
 }
 
 const EXTRAS: Place[] = [
@@ -18,6 +20,18 @@ const EXTRAS: Place[] = [
   { name: "Frankfurt (Oder)", country: "Germany", region: "Brandenburg", lat: 52.3471, lon: 14.5506, population: 57_000, tz: "Europe/Berlin" },
   { name: "Saarbrücken", country: "Germany", region: "Saarland", lat: 49.2402, lon: 6.9969, population: 180_000, tz: "Europe/Berlin" },
   { name: "A Coruña", country: "Spain", region: "Galicia", lat: 43.3623, lon: -8.4115, population: 247_000, tz: "Europe/Madrid" },
+  {
+    // A supermarket car park in Körne (Im Defdahl), which 7.5°E crosses: OpenStreetMap ways 33882174 and 38548220.
+    name: "Parkplatz 7.5°E (Dortmund)", country: "Germany", region: "Dortmund-Körne, North Rhine-Westphalia",
+    lat: 51.5077, lon: 7.5, population: 0, tz: "Europe/Berlin",
+    note: {
+      text: "Arjen Lubach's joke: if zones followed the sun, the 7.5°E line between UTC±0 and UTC+1 would cut Dortmund in two, "
+        + "and even a car park. Pay for an hour, move your car a little to the west, and you have another hour. "
+        + "This car park lies on that line (the one on TV may be another). Across its 70 m the sun's time changes by a quarter of a second, "
+        + "and the clock on CET runs exactly 30 minutes ahead of the mean sun: the edge between two bands of Hours off the sun.",
+      link: { href: "https://www.youtube.com/watch?v=PCA_VyXCPok", label: "Zondag met Lubach: Wintertijd (VPRO, 2018)" },
+    },
+  },
 ];
 
 export interface PlacesFile {

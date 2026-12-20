@@ -229,6 +229,14 @@ test("Hours off the sun: the Netherlands is 1 h off in standard time and 2 h in 
   await page.check('input[name="overlay"][value="1"]');
 });
 
+test("the Dortmund Parkplatz on 7.5°E tells its story, with a link to the video", async () => {
+  await page.fill("#search", "Parkplatz");
+  await page.keyboard.press("Enter");
+  const story = page.locator("#inspector .story");
+  assert.match((await story.textContent()) ?? "", /Lubach.*7\.5°E/s);
+  assert.equal(await story.locator("a").getAttribute("href"), "https://www.youtube.com/watch?v=PCA_VyXCPok");
+});
+
 test("missing imagery is explained on screen, not only in the console", async () => {
   const other = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   // What Vite serves for a file that is not there: its HTML page, status 200.

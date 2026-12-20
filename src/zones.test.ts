@@ -86,3 +86,17 @@ test("border lines know the zones on both sides", () => {
   assert.ok(borders.lines.every((l) => l.other > 0 && l.other !== l.tz));
   assert.ok(borders.lines.some((l) => (l.tz === crimea && l.other === kyiv) || (l.tz === kyiv && l.other === crimea)), "Crimea – mainland border exists, to be hidden");
 });
+
+test("the Dortmund car park lies on 7.5°E, the edge between the sun's UTC±0 and UTC+1", async () => {
+  const { parsePlaces, searchPlaces } = await import("./places.ts");
+  const { hoursOffSun } = await import("./tz.ts");
+  const places = parsePlaces(JSON.parse(readFileSync(new URL("../public/data/places/places.json", import.meta.url), "utf8")));
+  const [p] = searchPlaces(places, "parkplatz");
+  assert.ok(p?.note, "found by search, with its story");
+  assert.equal(p.lon, 7.5);
+  assert.ok(searchPlaces(places, "Dortmund").includes(p), "found when searching Dortmund");
+  assert.equal(tzAt(map, p.lat, p.lon), "Europe/Berlin");
+  // On CET exactly 30 minutes ahead of the mean sun, the band edge: it still fits, a step west it does not.
+  assert.equal(hoursOffSun(60, 7.5), 0);
+  assert.equal(hoursOffSun(60, 7.49), 1);
+});

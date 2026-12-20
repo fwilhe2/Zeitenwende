@@ -15,6 +15,7 @@ interface Spot {
   lat: number;
   lon: number;
   tz: string | null;
+  note?: Place["note"];
 }
 
 const PIN_COLORS = ["#ff7a45", "#4ea8ff", "#ffd23f", "#6fd36b", "#c58cff", "#ff6fae"];
@@ -58,6 +59,7 @@ function spotFromPlace(p: Place): Spot {
     lat: p.lat,
     lon: p.lon,
     tz: p.tz ?? (zoneMap ? tzAt(zoneMap, p.lat, p.lon) : null),
+    ...(p.note ? { note: p.note } : {}),
   };
 }
 
@@ -278,6 +280,7 @@ function renderInspector(): void {
     <div class="title">${escapeHtml(s.name)}</div>
     <div class="sub">${escapeHtml(s.sub)}${s.sub ? " · " : ""}${fmtLat(s.lat)} ${fmtLon(s.lon)}</div>
     <div class="sub">${s.tz ? `${escapeHtml(s.tz)} · ${formatOffset(dev.off)}${abbr ? ` (${abbr})` : ""}${dev.dst ? " · daylight saving" : ""}${overridden ? " · <b>what-if</b>" : ""}` : "no zone"}</div>
+    ${s.note ? `<p class="note story">${escapeHtml(s.note.text)} <a href="${escapeHtml(s.note.link.href)}" target="_blank" rel="noopener">${escapeHtml(s.note.link.label)}</a></p>` : ""}
     <table style="margin-top:8px">
       <tr><td>Clock</td><td class="big">${hhmm(t, dev.off)}</td></tr>
       <tr><td>Actual solar time <span class="sub">(sundial)</span></td><td>${actualSolar}</td></tr>

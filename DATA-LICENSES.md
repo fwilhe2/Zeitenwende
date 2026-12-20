@@ -54,6 +54,12 @@ The clocks in use can be shown instead (Layers → Crimea) for comparing them wi
 - Black Marble 2016 is downloaded from NASA directly (`assets.science.nasa.gov`, linked from
   <https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/>).
 
+### Places added by hand (`src/places.ts`)
+
+A few towns Natural Earth lacks, placed from their public coordinates, and one point taken from OpenStreetMap: the car park in
+Dortmund-Körne that 7.5°E crosses (ways 33882174 and 38548220, © OpenStreetMap contributors, ODbL). A single coordinate is not a
+substantial part of the database; it is credited anyway, and the app's attribution line already names OpenStreetMap.
+
 ## Screenshots and animations in `docs/media/`
 
 Rendered by `npm run media` from the app and the data above, for the README:
