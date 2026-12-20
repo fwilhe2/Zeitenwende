@@ -116,6 +116,26 @@ npm run media     # renders the README's pictures into docs/media/ (needs npm ru
   grid are drawn in the same shader. Renders only when something changes.
 - Dependencies: `three` at runtime. Development: TypeScript, Vite, Node types, `playwright-core` (tests and screenshots), and ffmpeg (a system tool, only for `npm run media`).
 
+## Show notes
+
+**[Zondag met Lubach: "Wintertijd"](https://www.youtube.com/watch?v=PCA_VyXCPok)** (VPRO, October 2018, Dutch, 16 min):
+when the EU wanted to stop changing the clocks, Arjen Lubach explained why permanent summer time would be a bad idea for the
+Netherlands. Much of it can be checked in this app:
+
+- **Every town its own noon.** Before the railways, Zwolle's clocks ran about 5 minutes ahead of Amsterdam's. By longitude it is 4.8 minutes:
+  search both and compare their mean solar time.
+- **The Netherlands once had a sun-fitting zone.** "Amsterdam Time", UTC+0:19:32, became the law nationwide in 1909, rounded to
+  UTC+0:20 in 1937. The German occupation brought Berlin time in 1940, and the clocks stayed on summer time through the winters until
+  November 1942.
+- **40 minutes off, or 1 h 40.** Amsterdam's clock runs 40 minutes ahead of its sun on CET, and 1 h 40 min on CEST. At 12:00 CEST the sun
+  is highest over St. Petersburg and Istanbul. Turn on *Hours off the sun* and switch *Daylight saving* under What if.
+- **Sunrise at ten to ten.** With summer time all year, the sun would rise in Amsterdam at 09:48 on 21 December (08:48 on CET).
+- **The Dortmund Parkplatz.** If zones followed the sun, the 7.5°E line would split Dortmund between UTC±0 and UTC+1, and even a car park.
+  Pay for an hour, move your car a few metres west, and you have another hour. Search "Parkplatz": a car park in Dortmund-Körne that
+  the line crosses (not necessarily the one shown on TV). Across its 70 m the sun's time changes by a quarter of a second.
+- **Who answered the EU.** Of the 4.6 million replies to the EU's 2018 consultation, about two thirds came from Germany.
+- **Why it matters.** The body clock runs a little longer than 24 hours and is reset by morning light, which a later sunrise takes away.
+
 ## Licenses
 
 Code: MIT (`LICENSE`). Data: see [DATA-LICENSES.md](DATA-LICENSES.md). In short:
